@@ -55,23 +55,18 @@ const detectBotReplyKey = (rawText) => {
 };
 
 export function ChatWidget({ isOpenExternal, onCloseExternal }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpenLocal, setIsOpenLocal] = useState(false);
   const [activeChannel, setActiveChannel] = useState('worker'); // 'worker' | 'bot'
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(1);
+  const [hasOpenedOnce, setHasOpenedOnce] = useState(false);
 
   const { bookings, currentUser } = useAppState();
   const { t, currentLang, getServiceNameByRaw } = useLanguage();
   const messagesEndRef = useRef(null);
 
-  // Sync external open state
-  useEffect(() => {
-    if (isOpenExternal !== undefined) {
-      setIsOpen(isOpenExternal);
-      if (isOpenExternal) setUnreadCount(0);
-    }
-  }, [isOpenExternal]);
+  const isOpen = Boolean(isOpenExternal) || isOpenLocal;
+  const unreadCount = isOpen || hasOpenedOnce ? 0 : 1;
 
   // Active technician from latest booking
   const activeBooking = bookings[0];
@@ -192,8 +187,8 @@ export function ChatWidget({ isOpenExternal, onCloseExternal }) {
       {!isOpen && (
         <button
           onClick={() => {
-            setIsOpen(true);
-            setUnreadCount(0);
+            setIsOpenLocal(true);
+            setHasOpenedOnce(true);
           }}
           className="fixed bottom-5 right-5 z-40 px-4 py-3 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs shadow-lg border border-slate-700 flex items-center gap-2.5 transition-all transform hover:scale-105 active:scale-95"
           title={t('chat.launcher')}
@@ -235,7 +230,8 @@ export function ChatWidget({ isOpenExternal, onCloseExternal }) {
             <div className="flex items-center gap-1">
               <button
                 onClick={() => {
-                  setIsOpen(false);
+                  setIsOpenLocal(false);
+                  setHasOpenedOnce(true);
                   if (onCloseExternal) onCloseExternal();
                 }}
                 aria-label="Close chat"

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { NEIGHBORHOODS, calculateHaversineDistance } from '../utils/distance';
-import { MapPin, Navigation, Compass, Layers } from 'lucide-react';
+import { MapPin, Layers } from 'lucide-react';
 
 export function MapView({
   workers = [],
@@ -15,6 +15,11 @@ export function MapView({
   const mapInstanceRef = useRef(null);
   const circleRef = useRef(null);
   const markersRef = useRef([]);
+  const onSelectWorkerRef = useRef(onSelectWorker);
+
+  useEffect(() => {
+    onSelectWorkerRef.current = onSelectWorker;
+  }, [onSelectWorker]);
 
   const [radiusKm, setRadiusKm] = useState(5);
   const [selectedNeighborhood, setSelectedNeighborhood] = useState('Pimpri');
@@ -100,7 +105,6 @@ export function MapView({
         w.latitude,
         w.longitude
       );
-      const isSelected = selectedWorkerId === w.id;
       const isPrimary = index === 0;
       const isBackup = index === 1;
 
@@ -131,8 +135,8 @@ export function MapView({
 
       marker.on('popupopen', () => {
         const btn = document.getElementById(`btn-select-${w.id}`);
-        if (btn && onSelectWorker) {
-          btn.onclick = () => onSelectWorker(w);
+        if (btn && onSelectWorkerRef.current) {
+          btn.onclick = () => onSelectWorkerRef.current(w);
         }
       });
 

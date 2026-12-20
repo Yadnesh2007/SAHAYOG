@@ -1,13 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { 
   Users, 
-  MapPin, 
   Clock, 
   ShieldCheck, 
   Star, 
   CheckCircle2, 
   ArrowRight, 
-  AlertTriangle, 
   Zap, 
   Wrench, 
   Sparkles, 
@@ -16,12 +14,10 @@ import {
   FileCheck2,
   MessageSquare,
   Search,
-  Filter,
-  SlidersHorizontal,
   ChevronRight,
-  Receipt,
   Download,
-  Building2,
+  FileDown,
+  FileText,
   Wind
 } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
@@ -31,7 +27,13 @@ import { MaintenanceReminderCard } from '../components/MaintenanceReminderCard';
 import { WorkVerificationModal } from '../components/WorkVerificationModal';
 import { BillSplitModal } from '../components/BillSplitModal';
 import { WorkTimeline } from '../components/WorkTimeline';
+import { ReceiptModal } from '../components/ReceiptModal';
 import { SERVICES_CATALOG } from '../data/servicesData';
+import {
+  downloadBookingsSummaryCsv,
+  downloadBookingsSummaryPdf,
+  downloadBookingsSummaryTxt,
+} from '../utils/exportReceipt';
 import confetti from 'canvas-confetti';
 
 export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenChat }) {
@@ -42,16 +44,16 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
     rateService, 
     splitBookingBill 
   } = useAppState();
-  const { t, getServiceText, getServiceNameByRaw, getNeighborhoodLabel } = useLanguage();
+  const { t, currentLang, getServiceText, getServiceNameByRaw, getNeighborhoodLabel } = useLanguage();
 
   // Search & Filter state for high efficiency
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL' | 'ACTIVE' | 'COMPLETED' | 'EMERGENCY'
-  const [activeCardTab, setActiveCardTab] = useState({}); // { [bookingId]: 'timeline' | 'proof' | 'split' }
 
   // Modals state
   const [activeVerificationBooking, setActiveVerificationBooking] = useState(null);
   const [activeSplitBooking, setActiveSplitBooking] = useState(null);
+  const [activeReceiptBooking, setActiveReceiptBooking] = useState(null);
   const [ratingModalBooking, setRatingModalBooking] = useState(null);
 
   // Rating input state
@@ -74,32 +76,53 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
         spread: 60,
         origin: { y: 0.6 }
       });
-    } catch (e) {}
+    } catch {
+      // Ignore confetti errors in headless or reduced-motion browsers
+    }
+  };
+
+  const summaryExportOptions = {
+    title: t('customer.receipt.summaryTitle'),
+    footerNote: t('customer.receipt.footerNote'),
+    lang: currentLang,
+    formatService: (name) => getServiceNameByRaw(name),
+    formatNeighborhood: (area) => getNeighborhoodLabel(area),
+  };
+
+  const handleExportSummaryPdf = () => {
+    downloadBookingsSummaryPdf(filteredBookings, summaryExportOptions);
+  };
+
+  const handleExportSummaryTxt = () => {
+    downloadBookingsSummaryTxt(filteredBookings, summaryExportOptions);
+  };
+
+  const handleExportCsv = () => {
+    downloadBookingsSummaryCsv(filteredBookings, summaryExportOptions);
   };
 
   // Filter bookings efficiently
-  const filteredBookings = useMemo(() => {
-    return bookings.filter(b => {
-      const matchesQuery = 
-        b.serviceName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        b.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (b.primaryWorker?.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        b.problemDescription.toLowerCase().includes(searchQuery.toLowerCase());
+  const filteredBookings = bookings.filter(b => {
+    const query = searchQuery.toLowerCase();
+    const matchesQuery =
+      b.serviceName.toLowerCase().includes(query) ||
+      b.id.toLowerCase().includes(query) ||
+      (b.primaryWorker?.name || '').toLowerCase().includes(query) ||
+      b.problemDescription.toLowerCase().includes(query);
 
-      if (!matchesQuery) return false;
+    if (!matchesQuery) return false;
 
-      if (statusFilter === 'ACTIVE') {
-        return ['REQUESTED', 'MATCHED', 'ACCEPTED', 'REASSIGNED', 'IN_PROGRESS'].includes(b.status);
-      }
-      if (statusFilter === 'COMPLETED') {
-        return ['COMPLETED', 'RATED'].includes(b.status);
-      }
-      if (statusFilter === 'EMERGENCY') {
-        return b.priority === 'EMERGENCY';
-      }
-      return true;
-    });
-  }, [bookings, searchQuery, statusFilter]);
+    if (statusFilter === 'ACTIVE') {
+      return ['REQUESTED', 'MATCHED', 'ACCEPTED', 'REASSIGNED', 'IN_PROGRESS'].includes(b.status);
+    }
+    if (statusFilter === 'COMPLETED') {
+      return ['COMPLETED', 'RATED'].includes(b.status);
+    }
+    if (statusFilter === 'EMERGENCY') {
+      return b.priority === 'EMERGENCY';
+    }
+    return true;
+  });
 
   const activeCount = bookings.filter(b => ['REQUESTED', 'MATCHED', 'ACCEPTED', 'REASSIGNED', 'IN_PROGRESS'].includes(b.status)).length;
   const completedCount = bookings.filter(b => ['COMPLETED', 'RATED'].includes(b.status)).length;
@@ -292,6 +315,35 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                 </button>
               )}
             </div>
+
+            {filteredBookings.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleExportSummaryPdf}
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                >
+                  <FileDown className="w-3.5 h-3.5" />
+                  <span>{t('customer.exportSummaryPdf')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportSummaryTxt}
+                  className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                >
+                  <FileText className="w-3.5 h-3.5 text-slate-700" />
+                  <span>{t('customer.exportSummaryTxt')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                >
+                  <Download className="w-3.5 h-3.5 text-slate-700" />
+                  <span>{t('customer.exportCsv')}</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
@@ -309,7 +361,6 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
               const isReassigned = booking.status === 'REASSIGNED';
 
               const activeWorker = isReassigned ? booking.backupWorker : booking.primaryWorker;
-              const cardTab = activeCardTab[booking.id] || 'timeline';
 
               return (
                 <div
@@ -406,6 +457,17 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                         <span>{t('customer.splitBill')}</span>
                       </button>
 
+                      {/* Downloadable PDF / TXT Receipt Modal Trigger */}
+                      <button
+                        type="button"
+                        onClick={() => setActiveReceiptBooking(booking)}
+                        className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
+                        title={t('customer.downloadReceipt')}
+                      >
+                        <FileDown className="w-3.5 h-3.5 text-slate-700" />
+                        <span>{t('customer.downloadReceipt')}</span>
+                      </button>
+
                       {/* Rate Worker Button */}
                       {booking.status === 'COMPLETED' && (
                         <button
@@ -496,6 +558,13 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
             splitBookingBill(activeSplitBooking.id, splitShares);
           }
         }}
+      />
+
+      {/* Formatted Receipt Preview & PDF / TXT Download Modal */}
+      <ReceiptModal
+        isOpen={Boolean(activeReceiptBooking)}
+        onClose={() => setActiveReceiptBooking(null)}
+        booking={activeReceiptBooking}
       />
 
       {/* Customer Rating Modal */}

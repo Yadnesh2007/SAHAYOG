@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { MOCK_CUSTOMER, MOCK_WORKERS, MOCK_ADMIN, SAMPLE_WORK_PROOFS } from '../data/mockData';
+import { MOCK_CUSTOMER, MOCK_WORKERS, MOCK_ADMIN } from '../data/mockData';
 import { INITIAL_MAINTENANCE_REMINDERS } from '../data/servicesData';
 import { rankWorkersForBooking } from '../utils/matchingAlgorithm';
 
@@ -74,7 +74,7 @@ export function AppStateProvider({ children }) {
   });
 
   // Real-time notification toasts feed
-  const [notifications, setNotifications] = useState([
+  const [notifications, setNotifications] = useState(() => [
     {
       id: 'notif-init',
       title: 'Welcome to Sahayog',
@@ -213,7 +213,7 @@ export function AppStateProvider({ children }) {
   };
 
   // 3. WORKER DECLINES BOOKING -> AUTOMATED BACKUP FAILOVER
-  const declineBooking = (bookingId, workerId) => {
+  const declineBooking = (bookingId) => {
     let backupAssigned = null;
 
     setBookings(prev =>
@@ -462,6 +462,7 @@ export function AppStateProvider({ children }) {
   );
 }
 
+// oxlint-disable-next-line react/only-export-components
 export function useAppState() {
   const context = useContext(AppStateContext);
   if (!context) throw new Error('useAppState must be used within an AppStateProvider');

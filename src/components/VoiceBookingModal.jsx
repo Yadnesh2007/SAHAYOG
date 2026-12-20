@@ -24,6 +24,11 @@ import {
 import { useLanguage } from '../context/LanguageContext';
 
 export function VoiceBookingModal({ isOpen, onClose, onApplyIntent }) {
+  if (!isOpen) return null;
+  return <VoiceBookingModalInner onClose={onClose} onApplyIntent={onApplyIntent} />;
+}
+
+function VoiceBookingModalInner({ onClose, onApplyIntent }) {
   const { currentLang } = useLanguage();
   const [langOverride, setLangOverride] = useState(null);
   const selectedLang = langOverride || LOCALE_BY_APP_LANG[currentLang] || 'en-IN';
@@ -121,14 +126,7 @@ export function VoiceBookingModal({ isOpen, onClose, onApplyIntent }) {
     setSpeakingKey(null);
   }, [stopAudioMeter]);
 
-  // Cleanup audio when modal closes
-  useEffect(() => {
-    if (!isOpen) {
-      stopAllAudio();
-    }
-  }, [isOpen, stopAllAudio]);
-
-  // Cleanup on unmount
+  // Cleanup audio and speech synthesis on unmount
   useEffect(() => {
     return () => {
       stopAllAudio();
@@ -137,7 +135,6 @@ export function VoiceBookingModal({ isOpen, onClose, onApplyIntent }) {
 
   // Close modal with Escape key
   useEffect(() => {
-    if (!isOpen) return;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         stopAllAudio();
@@ -146,7 +143,7 @@ export function VoiceBookingModal({ isOpen, onClose, onApplyIntent }) {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, stopAllAudio]);
+  }, [onClose, stopAllAudio]);
 
   // Derive parsed intent live whenever spoken/typed text or language changes
   const combinedTranscript = [transcript, interimTranscript].filter(Boolean).join(' ').trim();
@@ -154,8 +151,6 @@ export function VoiceBookingModal({ isOpen, onClose, onApplyIntent }) {
     () => (combinedTranscript ? parseVoiceBookingIntent(combinedTranscript, selectedLang) : null),
     [combinedTranscript, selectedLang]
   );
-
-  if (!isOpen) return null;
 
   const startListening = () => {
     const SpeechRecognition =

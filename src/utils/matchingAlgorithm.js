@@ -1,4 +1,4 @@
-import { calculateHaversineDistance, getDistanceScore, estimateArrivalTimeMinutes } from './distance';
+import { calculateHaversineDistance, getDistanceScore, estimateArrivalTimeMinutes } from './distance.js';
 
 /**
  * Intelligent Cooperative Worker Matching Engine

@@ -9,15 +9,32 @@ import {
   TrendingUp, 
   ShieldCheck, 
   MapPin, 
-  BarChart2
+  BarChart2,
+  Download,
+  FileDown,
+  FileText
 } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import { useLanguage } from '../context/LanguageContext';
 import { MapView } from '../components/MapView';
+import {
+  downloadBookingsSummaryCsv,
+  downloadBookingsSummaryJson,
+  downloadBookingsSummaryPdf,
+  downloadBookingsSummaryTxt,
+} from '../utils/exportReceipt';
 
 export function AdminDashboard() {
   const { workers, bookings } = useAppState();
-  const { t, getServiceNameByRaw } = useLanguage();
+  const { t, currentLang, getServiceNameByRaw, getNeighborhoodLabel } = useLanguage();
+
+  const summaryOptions = {
+    title: t('customer.receipt.summaryTitle'),
+    footerNote: t('customer.receipt.footerNote'),
+    lang: currentLang,
+    formatService: (name) => getServiceNameByRaw(name),
+    formatNeighborhood: (area) => getNeighborhoodLabel(area),
+  };
 
   const completedCount = bookings.filter(b => b.status === 'COMPLETED' || b.status === 'RATED').length;
   const emergencyCount = bookings.filter(b => b.priority === 'EMERGENCY').length;
@@ -58,9 +75,47 @@ export function AdminDashboard() {
           </p>
         </div>
 
-        <div className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-emerald-600" />
-          <span>{t('admin.balancerActive')}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => downloadBookingsSummaryPdf(bookings, summaryOptions)}
+            className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            <span>{t('admin.exportSummaryPdf')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => downloadBookingsSummaryTxt(bookings, summaryOptions)}
+            className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
+          >
+            <FileText className="w-3.5 h-3.5 text-slate-700" />
+            <span>{t('admin.exportSummaryTxt')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => downloadBookingsSummaryCsv(bookings, summaryOptions)}
+            className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5 text-slate-700" />
+            <span>{t('admin.exportCsv')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => downloadBookingsSummaryJson(bookings)}
+            className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5 text-slate-700" />
+            <span>{t('admin.exportJson')}</span>
+          </button>
+
+          <div className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-600" />
+            <span>{t('admin.balancerActive')}</span>
+          </div>
         </div>
       </div>
 

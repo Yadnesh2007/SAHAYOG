@@ -1,16 +1,9 @@
 import React, { useState } from 'react';
 import { 
-  ShieldCheck, 
   User, 
-  Wrench, 
   Lock, 
   Mail, 
-  Phone, 
-  MapPin, 
-  ArrowRight, 
-  CheckCircle2, 
-  Building2,
-  Sparkles
+  ArrowRight
 } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -24,8 +17,6 @@ export function LoginPage({ onLoginSuccess }) {
   const [email, setEmail] = useState('krishna@sih.gov.in');
   const [password, setPassword] = useState('demo1234');
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [neighborhood, setNeighborhood] = useState('Pimpri');
 
   const handleRoleSelect = (roleKey) => {
     setSelectedRole(roleKey);

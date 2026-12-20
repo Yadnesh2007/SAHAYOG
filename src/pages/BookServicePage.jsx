@@ -7,7 +7,6 @@ import {
   ShieldCheck, 
   Users, 
   MapPin, 
-  AlertTriangle, 
   ArrowRight, 
   CheckCircle2, 
   Mic
@@ -24,59 +23,56 @@ export function BookServicePage({ initialService, initialIntent, onOpenVoiceModa
   const { workers, createBooking } = useAppState();
   const { t, getServiceText, getNeighborhoodLabel } = useLanguage();
 
+  const findMatchingService = (intent) => {
+    if (!intent) return null;
+    return SERVICES_CATALOG.find(
+      (s) =>
+        s.name.toLowerCase() === intent.serviceName.toLowerCase() ||
+        s.category.toLowerCase() === intent.serviceCategory.toLowerCase()
+    );
+  };
+
   const [selectedService, setSelectedService] = useState(() => {
-    return initialService || SERVICES_CATALOG[0];
+    return findMatchingService(initialIntent) || initialService || SERVICES_CATALOG[0];
   });
 
-  const [problemDescription, setProblemDescription] = useState(
-    'Power outlet damaged with burning smell in bedroom'
-  );
-  const [selectedNeighborhood, setSelectedNeighborhood] = useState('Pimpri');
-  const [isEmergency, setIsEmergency] = useState(false);
-  const [bookingDate, setBookingDate] = useState('2026-09-03');
-  const [bookingTime, setBookingTime] = useState('18:30');
+  const [problemDescription, setProblemDescription] = useState(() => {
+    return initialIntent?.cleanedDescription || 'Power outlet damaged with burning smell in bedroom';
+  });
+  const [selectedNeighborhood, setSelectedNeighborhood] = useState(() => {
+    return initialIntent?.neighborhood || 'Pimpri';
+  });
+  const [isEmergency, setIsEmergency] = useState(() => {
+    return Boolean(initialIntent?.isEmergency);
+  });
+  const [bookingTime, setBookingTime] = useState(() => {
+    return initialIntent?.preferredTime || '18:30';
+  });
 
   // Matching results state
-  const [isMatching, setIsMatching] = useState(false);
+  const [isMatching, setIsMatching] = useState(() => Boolean(initialIntent?.autoMatch));
   const [matchResult, setMatchResult] = useState(null);
 
-  // Apply voice intent if passed
+  // Run auto-match timer if opened directly from voice modal "Apply & Match"
   useEffect(() => {
-    if (initialIntent) {
-      const matchedServ = SERVICES_CATALOG.find(
-        s => s.name.toLowerCase() === initialIntent.serviceName.toLowerCase() ||
-             s.category.toLowerCase() === initialIntent.serviceCategory.toLowerCase()
-      );
-      const nextService = matchedServ || selectedService;
-      const nextNeighborhood = initialIntent.neighborhood || selectedNeighborhood;
-      const nextEmergency =
-        initialIntent.isEmergency !== undefined ? initialIntent.isEmergency : isEmergency;
+    if (!initialIntent?.autoMatch) return undefined;
+    const targetService = findMatchingService(initialIntent) || initialService || SERVICES_CATALOG[0];
+    const targetNeighborhood = initialIntent.neighborhood || 'Pimpri';
+    const targetEmergency = Boolean(initialIntent.isEmergency);
+    const coords = NEIGHBORHOODS[targetNeighborhood] || NEIGHBORHOODS.Pimpri;
 
-      if (matchedServ) setSelectedService(matchedServ);
-      if (initialIntent.cleanedDescription) setProblemDescription(initialIntent.cleanedDescription);
-      if (initialIntent.neighborhood) setSelectedNeighborhood(initialIntent.neighborhood);
-      if (initialIntent.isEmergency !== undefined) setIsEmergency(initialIntent.isEmergency);
-      if (initialIntent.preferredTime) setBookingTime(initialIntent.preferredTime);
-
-      setMatchResult(null);
-
-      if (initialIntent.autoMatch) {
-        const coords = NEIGHBORHOODS[nextNeighborhood] || NEIGHBORHOODS.Pimpri;
-        setIsMatching(true);
-        const timer = setTimeout(() => {
-          const result = rankWorkersForBooking(workers, {
-            serviceCategory: nextService.category,
-            customerLat: coords.lat,
-            customerLon: coords.lng,
-            isEmergency: nextEmergency,
-          });
-          setMatchResult(result);
-          setIsMatching(false);
-        }, 300);
-        return () => clearTimeout(timer);
-      }
-    }
-  }, [initialIntent]);
+    const timer = setTimeout(() => {
+      const result = rankWorkersForBooking(workers, {
+        serviceCategory: targetService.category,
+        customerLat: coords.lat,
+        customerLon: coords.lng,
+        isEmergency: targetEmergency,
+      });
+      setMatchResult(result);
+      setIsMatching(false);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [initialIntent, initialService, workers]);
 
   const currentCoords = NEIGHBORHOODS[selectedNeighborhood] || NEIGHBORHOODS.Pimpri;
 

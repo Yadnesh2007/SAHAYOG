@@ -1,22 +1,14 @@
 import React, { useState } from 'react';
 import { 
-  DollarSign, 
-  TrendingUp, 
-  Calendar, 
   CreditCard, 
   CheckCircle2, 
   ArrowUpRight, 
-  Download, 
-  BarChart3, 
-  ShieldCheck,
-  Clock,
-  Filter
+  BarChart3
 } from 'lucide-react';
 
 import { useLanguage } from '../context/LanguageContext';
 
 export function WorkerEarningsLedger({ worker, workers = [] }) {
-  const [selectedPeriod, setSelectedPeriod] = useState('week'); // 'week' | 'month'
   const [activeWorkerId, setActiveWorkerId] = useState(worker?.id || 'w1');
   const { t, getServiceNameByRaw } = useLanguage();
 

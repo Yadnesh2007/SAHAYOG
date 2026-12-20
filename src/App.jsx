@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AppStateProvider, useAppState } from './context/AppStateContext';
+import { AppStateProvider } from './context/AppStateContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { Navbar } from './components/Navbar';
 import { NotificationToast } from './components/NotificationToast';
@@ -16,7 +16,6 @@ import { AdminDashboard } from './pages/AdminDashboard';
 import { LoginPage } from './pages/LoginPage';
 
 function MainLayout() {
-  const { activeRole, setActiveRole } = useAppState();
   const { t } = useLanguage();
   const [currentView, setCurrentView] = useState('landing');
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
@@ -48,7 +47,7 @@ function MainLayout() {
     setCurrentView('book');
   };
 
-  const handleBookingConfirmed = (booking) => {
+  const handleBookingConfirmed = () => {
     setCurrentView('customer');
   };
 
@@ -88,6 +87,7 @@ function MainLayout() {
 
         {currentView === 'book' && (
           <BookServicePage
+            key={`${voiceIntentForBook?._appliedAt || 'manual'}-${selectedServiceForBook?.id || 'default'}`}
             initialService={selectedServiceForBook}
             initialIntent={voiceIntentForBook}
             onOpenVoiceModal={() => setIsVoiceModalOpen(true)}
@@ -97,7 +97,7 @@ function MainLayout() {
 
         {currentView === 'customer' && (
           <CustomerDashboard
-            onNavigateToBook={(mode) => {
+            onNavigateToBook={() => {
               setSelectedServiceForBook(null);
               setCurrentView('book');
             }}

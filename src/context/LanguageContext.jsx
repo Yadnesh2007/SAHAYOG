@@ -121,6 +121,7 @@ export function LanguageProvider({ children }) {
   );
 }
 
+// oxlint-disable-next-line react/only-export-components
 export function useLanguage() {
   const context = useContext(LanguageContext);
   if (!context) throw new Error('useLanguage must be used within a LanguageProvider');

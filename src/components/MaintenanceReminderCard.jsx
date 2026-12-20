@@ -10,13 +10,11 @@ export function MaintenanceReminderCard({ reminder }) {
   const localized = getReminderText(reminder);
   const isScheduled = reminder.status === 'SCHEDULED';
 
-  const getServiceIcon = (name) => {
-    if (name.includes('AC')) return Wind;
-    if (name.includes('Plumbing') || name.includes('RO')) return Wrench;
-    return Zap;
+  const renderServiceIcon = (name) => {
+    if (name.includes('AC')) return <Wind className="w-4 h-4" />;
+    if (name.includes('Plumbing') || name.includes('RO')) return <Wrench className="w-4 h-4" />;
+    return <Zap className="w-4 h-4" />;
   };
-
-  const Icon = getServiceIcon(reminder.serviceName);
 
   return (
     <div
@@ -31,7 +29,7 @@ export function MaintenanceReminderCard({ reminder }) {
       <div className="flex items-start justify-between gap-3 mb-2">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700">
-            <Icon className="w-4 h-4" />
+            {renderServiceIcon(reminder.serviceName)}
           </div>
           <div>
             <h4 className="text-xs font-bold text-slate-900 leading-tight">{localized.localizedTitle}</h4>

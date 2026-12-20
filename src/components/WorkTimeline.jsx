@@ -7,17 +7,14 @@ import {
   Camera, 
   Star, 
   Scale, 
-  AlertCircle, 
   ChevronDown, 
   ChevronUp, 
-  Sparkles,
-  ShieldCheck,
   Zap
 } from 'lucide-react';
 
 import { useLanguage } from '../context/LanguageContext';
 
-export function WorkTimeline({ booking, onAdvanceStatus }) {
+export function WorkTimeline({ booking }) {
   const [isExpanded, setIsExpanded] = useState(true);
   const { t, getServiceNameByRaw, getNeighborhoodLabel } = useLanguage();
 
@@ -38,7 +35,6 @@ export function WorkTimeline({ booking, onAdvanceStatus }) {
   };
 
   const currentIndex = getStageIndex(booking.status);
-  const isEmergency = booking.priority === 'EMERGENCY';
   const activeWorker = booking.status === 'REASSIGNED' ? booking.backupWorker : booking.primaryWorker;
 
   const localizedService = getServiceNameByRaw(booking.serviceName);
@@ -152,8 +148,6 @@ export function WorkTimeline({ booking, onAdvanceStatus }) {
             {STAGES.map((stage) => {
               const isPast = stage.id < currentIndex;
               const isCurrent = stage.id === currentIndex;
-              const isFuture = stage.id > currentIndex;
-              const Icon = stage.icon;
 
               return (
                 <div key={stage.id} className="relative group text-xs">

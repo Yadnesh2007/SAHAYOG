@@ -1,18 +1,10 @@
 import React, { useState } from 'react';
 import { 
   CheckCircle2, 
-  XCircle, 
-  MapPin, 
   Clock, 
   ShieldCheck, 
-  FileText,
   Camera,
-  PlayCircle,
-  UploadCloud,
-  DollarSign,
-  TrendingUp,
-  BarChart3,
-  Calendar
+  BarChart3
 } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import { useLanguage } from '../context/LanguageContext';

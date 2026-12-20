@@ -11,9 +11,7 @@ import {
   Home, 
   MessageSquare, 
   LogIn, 
-  Search,
-  Command,
-  ShieldCheck
+  Search
 } from 'lucide-react';
 
 export function Navbar({ 

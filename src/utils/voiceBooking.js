@@ -171,7 +171,7 @@ export const DEMO_VOICE_PROMPTS = {
 // Utility to match ASCII keywords with word boundaries and non-ASCII via substring
 function matchesKeyword(textLower, keyword) {
   const kw = keyword.toLowerCase();
-  const isPureAscii = /^[\x00-\x7F]+$/.test(kw);
+  const isPureAscii = [...kw].every((ch) => ch.charCodeAt(0) <= 0x7f);
   if (isPureAscii && kw.length <= 4 && !kw.includes(' ')) {
     const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const regex = new RegExp(`\\b${escaped}\\b`, 'i');

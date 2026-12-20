@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, ShieldCheck, MapPin, Clock, Wrench, FileText, X } from 'lucide-react';
+import { CheckCircle2, ShieldCheck, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
 export function WorkVerificationModal({ isOpen, onClose, booking, onVerifyAndRate }) {
@@ -17,7 +17,7 @@ export function WorkVerificationModal({ isOpen, onClose, booking, onVerifyAndRat
     afterImageUrl: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=600&auto=format&fit=crop&q=80',
     materialsUsed: '16A Modular Switch + Copper Heat-Shrink Sleeving (₹180)',
     workerNotes: 'Replaced scorched terminal screws, insulated copper core, and tested load with 1500W iron.',
-    uploadedAt: new Date().toISOString(),
+    uploadedAt: booking.createdAt || '2026-09-03T18:30:00.000Z',
     geostampLat: booking.customerLat,
     geostampLon: booking.customerLon,
   };
