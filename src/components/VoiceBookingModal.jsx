@@ -316,7 +316,7 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs animate-fadeIn"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           stopAllAudio();
@@ -324,22 +324,22 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
         }
       }}
     >
-      <div className="bg-white rounded-xl max-w-lg w-full p-5 shadow-xl border border-slate-200 flex flex-col max-h-[90vh] overflow-y-auto">
+      <div className="bg-white dark:bg-slate-900 rounded-xl max-w-lg w-full p-5 shadow-xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
             <div
               className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors ${
                 isListening
-                  ? 'bg-red-50 border-red-200 text-red-700'
-                  : 'bg-slate-100 border-slate-200 text-slate-800'
+                  ? 'bg-red-50 dark:bg-red-950/60 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400'
+                  : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200'
               }`}
             >
               <Mic className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">{copy.title}</h3>
-              <p className="text-[11px] text-slate-500">{copy.subtitle}</p>
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">{copy.title}</h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">{copy.subtitle}</p>
             </div>
           </div>
           <button
@@ -347,7 +347,7 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
               stopAllAudio();
               onClose();
             }}
-            className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+            className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
             aria-label="Close voice modal"
           >
             <X className="w-4 h-4" />
@@ -356,7 +356,7 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
 
         {/* Language Tabs */}
         <div className="mt-3">
-          <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+          <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
             {copy.languageLabel}
           </label>
           <div className="grid grid-cols-3 gap-2">
@@ -367,8 +367,8 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
                 onClick={() => handleLanguageChange(lang.code)}
                 className={`py-1.5 px-2 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1 transition-colors ${
                   selectedLang === lang.code
-                    ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                    ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100'
+                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
                 }`}
               >
                 <span>{lang.flag}</span>
@@ -379,14 +379,14 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
         </div>
 
         {/* Microphone Capture Box */}
-        <div className="my-4 flex flex-col items-center justify-center py-5 px-3 bg-slate-50 rounded-xl border border-slate-200">
+        <div className="my-4 flex flex-col items-center justify-center py-5 px-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700">
           <button
             type="button"
             onClick={toggleListening}
             className={`w-14 h-14 rounded-full flex items-center justify-center transition-all shadow-xs ${
               isListening
-                ? 'bg-red-700 hover:bg-red-800 text-white ring-4 ring-red-200 scale-105'
-                : 'bg-slate-900 text-white hover:bg-slate-800 active:scale-95'
+                ? 'bg-red-700 hover:bg-red-800 text-white ring-4 ring-red-200 dark:ring-red-900/60 scale-105'
+                : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-white active:scale-95'
             }`}
             aria-label={isListening ? 'Stop listening' : 'Start listening'}
           >
@@ -404,17 +404,17 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
                   />
                 ))}
               </div>
-              <span className="text-[11px] font-semibold text-red-700">{copy.listening}</span>
+              <span className="text-[11px] font-semibold text-red-700 dark:text-red-400">{copy.listening}</span>
             </div>
           ) : (
-            <p className="text-[11px] font-medium text-slate-500 mt-2.5 text-center">
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-2.5 text-center">
               {speechSupported ? copy.tapToSpeak : copy.micUnavailable}
             </p>
           )}
 
           {speechError && (
-            <div className="mt-2.5 flex items-start gap-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 max-w-full">
-              <AlertCircle className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 mt-0.5" />
+            <div className="mt-2.5 flex items-start gap-1.5 text-[11px] text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-lg px-2.5 py-1.5 max-w-full">
+              <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
               <span className="leading-snug">{speechError}</span>
             </div>
           )}
@@ -425,7 +425,7 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
           <div className="flex items-center justify-between mb-1">
             <label
               htmlFor="voice-transcript-input"
-              className="text-[10px] font-bold text-slate-500 uppercase tracking-wider"
+              className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider"
             >
               {copy.spokenInputLabel}
             </label>
@@ -433,7 +433,7 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
               <button
                 type="button"
                 onClick={handleClear}
-                className="text-[10px] font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1"
+                className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1"
               >
                 <RotateCcw className="w-3 h-3" />
                 {copy.clear}
@@ -450,10 +450,10 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
               setTranscript(e.target.value);
             }}
             placeholder={copy.placeholder}
-            className="w-full p-2.5 text-xs rounded-lg bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-800"
+            className="w-full p-2.5 text-xs rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-800 dark:focus:ring-slate-400"
           />
           {interimTranscript && (
-            <p className="mt-1 text-[11px] text-slate-500 italic px-1">
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 italic px-1">
               …{interimTranscript}
             </p>
           )}
@@ -461,10 +461,10 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
 
         {/* Extracted Intent Preview */}
         {parsedIntent ? (
-          <div className="mb-3 p-3.5 rounded-lg bg-slate-50 border border-slate-300">
+          <div className="mb-3 p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700">
             <div className="flex items-center justify-between mb-2 gap-2">
-              <span className="text-xs font-bold text-slate-900 flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-slate-700" />
+              <span className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-slate-700 dark:text-slate-300" />
                 {copy.parsedTitle}
               </span>
               <div className="flex items-center gap-1.5">
@@ -473,7 +473,7 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
                   onClick={(e) =>
                     handleSpeakToggle('summary', copy.speakSummary(parsedIntent), e)
                   }
-                  className="text-[10px] font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 rounded px-1.5 py-0.5 flex items-center gap-1 transition-colors"
+                  className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-0.5 flex items-center gap-1 transition-colors"
                   title={copy.listenSummary}
                 >
                   {speakingKey === 'summary' ? (
@@ -491,8 +491,8 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
                 <span
                   className={`text-[10px] px-2 py-0.5 rounded font-semibold ${
                     parsedIntent.hasServiceMatch
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-amber-100 text-amber-800'
+                      ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                      : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
                   }`}
                 >
                   {confidencePercent}% {copy.confidenceSuffix}
@@ -501,23 +501,23 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="p-2 bg-white rounded border border-slate-200">
+              <div className="p-2 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-700">
                 <span className="text-slate-400 text-[10px] block">{copy.serviceLabel}</span>
-                <span className="font-bold text-slate-800">{parsedIntent.serviceName}</span>
+                <span className="font-bold text-slate-800 dark:text-slate-100">{parsedIntent.serviceName}</span>
               </div>
-              <div className="p-2 bg-white rounded border border-slate-200">
+              <div className="p-2 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-700">
                 <span className="text-slate-400 text-[10px] block">{copy.urgencyLabel}</span>
                 <span
                   className={`font-bold ${
-                    parsedIntent.isEmergency ? 'text-red-700' : 'text-slate-800'
+                    parsedIntent.isEmergency ? 'text-red-700 dark:text-red-400' : 'text-slate-800 dark:text-slate-100'
                   }`}
                 >
                   {parsedIntent.isEmergency ? copy.emergencyText : copy.normalText}
                 </span>
               </div>
-              <div className="p-2 bg-white rounded border border-slate-200">
+              <div className="p-2 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-700">
                 <span className="text-slate-400 text-[10px] block">{copy.localityLabel}</span>
-                <span className="font-bold text-slate-800">
+                <span className="font-bold text-slate-800 dark:text-slate-100">
                   {parsedIntent.neighborhood}, {copy.localitySuffix}
                 </span>
                 {!parsedIntent.neighborhoodDetected && (
@@ -526,26 +526,26 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
                   </span>
                 )}
               </div>
-              <div className="p-2 bg-white rounded border border-slate-200">
+              <div className="p-2 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-700">
                 <span className="text-slate-400 text-[10px] block flex items-center gap-1">
                   <Clock className="w-2.5 h-2.5" />
                   {copy.timeLabel}
                 </span>
-                <span className="font-bold text-slate-800">
+                <span className="font-bold text-slate-800 dark:text-slate-100">
                   {parsedIntent.preferredTimeLabel || '18:30'}
                 </span>
               </div>
             </div>
 
             {!parsedIntent.hasServiceMatch && (
-              <p className="text-[10px] text-amber-700 mt-2">{copy.noMatchHint}</p>
+              <p className="text-[10px] text-amber-700 dark:text-amber-400 mt-2">{copy.noMatchHint}</p>
             )}
           </div>
         ) : null}
 
         {/* Preset Sample Prompts */}
         <div>
-          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+          <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
             {copy.sampleTitle}
           </span>
           <div className="space-y-1">
@@ -564,19 +564,19 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
                       handleSelectDemoPrompt(prompt.text);
                     }
                   }}
-                  className="w-full text-left p-2 rounded-lg border border-slate-200 hover:border-slate-400 hover:bg-slate-50 text-xs transition-colors flex items-center justify-between gap-2 group cursor-pointer"
+                  className="w-full text-left p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs transition-colors flex items-center justify-between gap-2 group cursor-pointer"
                 >
                   <div className="min-w-0">
-                    <span className="font-semibold text-slate-900 block">{prompt.label}</span>
-                    <span className="text-slate-500 text-[11px] line-clamp-1">{prompt.text}</span>
+                    <span className="font-semibold text-slate-900 dark:text-slate-100 block">{prompt.label}</span>
+                    <span className="text-slate-500 dark:text-slate-400 text-[11px] line-clamp-1">{prompt.text}</span>
                   </div>
                   <button
                     type="button"
                     onClick={(e) => handleSpeakToggle(pKey, prompt.text, e)}
                     className={`p-1.5 rounded-md border flex-shrink-0 transition-colors ${
                       isPlaying
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-500 border-slate-200 hover:text-slate-900 hover:border-slate-400'
+                        ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100'
+                        : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:text-slate-900 dark:hover:text-white hover:border-slate-400 dark:hover:border-slate-500'
                     }`}
                     title={isPlaying ? copy.stopAudio : copy.listenSummary}
                     aria-label={isPlaying ? copy.stopAudio : `Play ${prompt.label}`}
@@ -594,14 +594,14 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
         </div>
 
         {/* Footer Actions */}
-        <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
+        <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => {
               stopAllAudio();
               onClose();
             }}
-            className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-800"
+            className="px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
           >
             {copy.cancel}
           </button>
@@ -609,7 +609,7 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
             type="button"
             disabled={!parsedIntent}
             onClick={() => handleApply(false)}
-            className="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed border border-slate-300 shadow-2xs flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed border border-slate-300 dark:border-slate-700 shadow-2xs flex items-center gap-1.5"
           >
             <Check className="w-3.5 h-3.5" />
             {copy.applyForm}
@@ -618,7 +618,7 @@ function VoiceBookingModalInner({ onClose, onApplyIntent }) {
             type="button"
             disabled={!parsedIntent}
             onClick={() => handleApply(true)}
-            className="px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed border border-slate-900 shadow-xs flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-lg text-xs font-semibold text-white dark:text-slate-900 bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed border border-slate-900 dark:border-slate-100 shadow-xs flex items-center gap-1.5"
           >
             <span>{copy.autoAllocate}</span>
             <ArrowRight className="w-3.5 h-3.5" />

@@ -27,7 +27,7 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate, onO
   const COMPARISON = t('landing.compRows');
 
   return (
-    <div className="space-y-12 pb-16 bg-slate-100 animate-fadeIn">
+    <div className="space-y-12 pb-16 bg-slate-100 dark:bg-slate-950 animate-fadeIn transition-colors duration-200">
       {/* 1. TOPIC: TRUST & COOPERATIVE CITIZEN BOND (Hero Banner with community_trust_technician.jpg) */}
       <section className="relative overflow-hidden border-b border-slate-800 text-white min-h-[480px] flex items-center">
         {/* Background Image: Indian Technician & Senior Citizen Handshake */}
@@ -148,11 +148,11 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate, onO
               <div
                 key={serv.id}
                 onClick={() => onSelectService(serv)}
-                className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-xs hover:border-slate-400 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
+                className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-4 shadow-xs hover:border-slate-400 dark:hover:border-slate-600 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700">
+                    <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200">
                       {serv.category === 'Electrical' && <Zap className="w-4 h-4" />}
                       {serv.category === 'Plumbing' && <Wrench className="w-4 h-4" />}
                       {serv.category === 'Cleaning' && <Sparkles className="w-4 h-4" />}
@@ -160,26 +160,26 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate, onO
                       {serv.category === 'Gardening' && <ShieldCheck className="w-4 h-4" />}
                       {serv.category === 'Cooking' && <Users className="w-4 h-4" />}
                     </div>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                       {loc.localizedCategory}
                     </span>
                   </div>
 
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900">{loc.localizedName}</h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">{loc.localizedName}</h3>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2 leading-relaxed">
                       {loc.localizedDescription}
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-900 font-mono">
-                    ₹{serv.basePrice} <span className="font-normal text-slate-400 text-[10px]">{t('landing.base')}</span>
+                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                  <span className="font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums">
+                    ₹{serv.basePrice} <span className="font-normal text-slate-400 dark:text-slate-500 text-[10px]">{t('landing.base')}</span>
                   </span>
-                  <span className="font-semibold text-slate-700 flex items-center gap-1">
+                  <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1">
                     <span>{t('landing.bookNow')}</span>
-                    <ArrowRight className="w-3 h-3 text-slate-500" />
+                    <ArrowRight className="w-3 h-3 text-slate-500 dark:text-slate-400" />
                   </span>
                 </div>
               </div>
@@ -255,36 +255,36 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate, onO
 
       {/* Cooperative Comparison Table */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white rounded-xl border border-slate-200/90 p-6 shadow-xs space-y-4">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-6 shadow-xs space-y-4">
           <div>
-            <h3 className="text-base font-bold text-slate-900 font-heading">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 font-heading">
               {t('landing.compareTitle')}
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               {t('landing.compareSub')}
             </p>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-700 uppercase text-[10px] font-semibold border-y border-slate-200">
+              <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 uppercase text-[10px] font-semibold border-y border-slate-200 dark:border-slate-700">
                 <tr>
                   <th className="py-2.5 px-3">{t('landing.thMetric')}</th>
-                  <th className="py-2.5 px-3 text-slate-900 font-bold bg-slate-100/80">{t('landing.thCoop')}</th>
-                  <th className="py-2.5 px-3 text-slate-500">{t('landing.thCorp')}</th>
+                  <th className="py-2.5 px-3 text-slate-900 dark:text-slate-100 font-bold bg-slate-100/80 dark:bg-slate-800">{t('landing.thCoop')}</th>
+                  <th className="py-2.5 px-3 text-slate-500 dark:text-slate-400">{t('landing.thCorp')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {COMPARISON.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50/50">
-                    <td className="py-2.5 px-3 font-semibold text-slate-800">{row.feature}</td>
-                    <td className="py-2.5 px-3 font-medium text-slate-900 bg-slate-50/50 flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                  <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                    <td className="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-200">{row.feature}</td>
+                    <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-slate-100 bg-slate-50/50 dark:bg-slate-800/40 flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
                       <span>{row.coop}</span>
                     </td>
-                    <td className="py-2.5 px-3 text-slate-500">
+                    <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400">
                       <span className="flex items-center gap-1.5">
-                        <X className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                        <X className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 flex-shrink-0" />
                         <span>{row.corporate}</span>
                       </span>
                     </td>
@@ -299,10 +299,10 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate, onO
       {/* 5-Step Transparent Workflow */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
         <div>
-          <h2 className="text-base font-bold text-slate-900 font-heading">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 font-heading">
             {t('landing.workflowTitle')}
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {t('landing.workflowSub')}
           </p>
         </div>
@@ -311,11 +311,11 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate, onO
           {WORKFLOW_STEPS.map((step) => (
             <div
               key={step.num}
-              className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-xs space-y-2 relative"
+              className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-2 relative"
             >
-              <span className="text-xs font-mono font-bold text-slate-400 block">{step.num}</span>
-              <h4 className="text-xs font-bold text-slate-900 leading-tight">{step.title}</h4>
-              <p className="text-[11px] text-slate-500 leading-relaxed">{step.desc}</p>
+              <span className="text-xs font-mono font-bold text-slate-400 dark:text-slate-500 block">{step.num}</span>
+              <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-tight">{step.title}</h4>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">{step.desc}</p>
             </div>
           ))}
         </div>
@@ -353,7 +353,7 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate, onO
         </div>
 
         {/* Leaflet Map Card */}
-        <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-xs">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-4 shadow-xs">
           <MapView
             workers={workers}
             center={[18.6298, 73.7997]}

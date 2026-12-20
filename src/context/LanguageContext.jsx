@@ -6,7 +6,7 @@ const LanguageContext = createContext();
 function resolvePath(obj, path) {
   if (!obj || !path) return undefined;
   if (Object.prototype.hasOwnProperty.call(obj, path)) return obj[path];
-  return path.split('.').reduce((acc, part) => (acc != null ? acc[part] : undefined), obj);
+  return path.split('.').reduce((acc, part) => (acc !== null && acc !== undefined ? acc[part] : undefined), obj);
 }
 
 function interpolate(value, vars) {
@@ -18,6 +18,12 @@ function interpolate(value, vars) {
 
 export function LanguageProvider({ children }) {
   const [currentLang, setCurrentLang] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const paramLang = new URLSearchParams(window.location.search).get('lang');
+      if (paramLang && TRANSLATIONS[paramLang]) {
+        return paramLang;
+      }
+    }
     const saved = localStorage.getItem('coopgig_lang');
     return saved && TRANSLATIONS[saved] ? saved : 'en';
   });

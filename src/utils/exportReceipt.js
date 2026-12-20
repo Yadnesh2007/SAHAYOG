@@ -56,6 +56,24 @@ function getRatingNotes(booking) {
   return booking?.rating?.review || booking?.rating?.comment || '';
 }
 
+function getProofStatus(booking) {
+  if (!booking?.proof) return 'NONE';
+  return booking.proof.verifiedByCustomer || booking.status === 'RATED' ? 'VERIFIED' : 'SUBMITTED';
+}
+
+function getDispatchNote(booking) {
+  if (booking?.autoAssignedToStandby) {
+    return (
+      booking.standbyReason ||
+      'Auto-assigned to standby technician because primary worker already had an active task.'
+    );
+  }
+  if (booking?.status === 'REASSIGNED') {
+    return booking.declineReason || 'Reassigned to standby backup worker via automatic failover.';
+  }
+  return '';
+}
+
 function getBookingSummaryStats(bookings) {
   const list = Array.isArray(bookings) ? bookings : [];
   const activeCount = list.filter((b) =>
@@ -63,6 +81,10 @@ function getBookingSummaryStats(bookings) {
   ).length;
   const completedCount = list.filter((b) => ['COMPLETED', 'RATED'].includes(b.status)).length;
   const emergencyCount = list.filter((b) => b.priority === 'EMERGENCY').length;
+  const proofVerifiedCount = list.filter((b) => getProofStatus(b) === 'VERIFIED').length;
+  const standbyCount = list.filter(
+    (b) => b.autoAssignedToStandby || b.status === 'REASSIGNED'
+  ).length;
   const totalAmount = list.reduce((sum, b) => sum + Number(b.estimatedPrice ?? 0), 0);
 
   return {
@@ -70,6 +92,8 @@ function getBookingSummaryStats(bookings) {
     activeCount,
     completedCount,
     emergencyCount,
+    proofVerifiedCount,
+    standbyCount,
     totalAmount,
   };
 }
@@ -105,6 +129,10 @@ export function buildReceiptText(booking, labels = {}) {
   const line = '============================================================';
   const sub = '------------------------------------------------------------';
 
+  const dispatchNote = getDispatchNote(booking);
+  const proofStatus = getProofStatus(booking);
+  const proofTitle = labels.proofTitle || 'Digital Work Proof';
+
   const rows = [
     line,
     `  ${title.toUpperCase()}`,
@@ -118,10 +146,30 @@ export function buildReceiptText(booking, labels = {}) {
     `${customerLabel}: ${booking.customerName || 'Resident'}`,
     `${addressLabel}: ${addressFull}`,
     `${technicianLabel}: ${worker?.name || 'Pending assignment'}`,
+  ];
+
+  if (dispatchNote) {
+    rows.push(`Dispatch Note: ${dispatchNote}`);
+  }
+
+  rows.push(
     sub,
     `SERVICE: ${serviceDisplay}`,
-    `${issueLabel}: ${booking.problemDescription || ''}`,
-  ];
+    `${issueLabel}: ${booking.problemDescription || ''}`
+  );
+
+  if (booking.proof) {
+    rows.push(sub, `${proofTitle.toUpperCase()} [${proofStatus}]`);
+    if (booking.proof.materialsUsed) {
+      rows.push(`  Materials: ${booking.proof.materialsUsed}`);
+    }
+    if (booking.proof.workerNotes) {
+      rows.push(`  Work Notes: ${booking.proof.workerNotes}`);
+    }
+    if (booking.proof.uploadedAt) {
+      rows.push(`  Logged At: ${booking.proof.uploadedAt}`);
+    }
+  }
 
   if (splitShares.length > 0) {
     rows.push(sub, splitTitle.toUpperCase());
@@ -172,6 +220,8 @@ export function buildBookingsSummaryText(bookings, options = {}) {
     `Active         : ${stats.activeCount}`,
     `Completed      : ${stats.completedCount}`,
     `Emergency      : ${stats.emergencyCount}`,
+    `Proof Verified : ${stats.proofVerifiedCount}`,
+    `Standby Routed : ${stats.standbyCount}`,
     `Total Value    : ₹${stats.totalAmount.toLocaleString('en-IN')}`,
     line,
   ];
@@ -185,13 +235,16 @@ export function buildBookingsSummaryText(bookings, options = {}) {
       const neighborhood = options.formatNeighborhood
         ? options.formatNeighborhood(b.neighborhood)
         : b.neighborhood;
+      const proofStatus = getProofStatus(b);
+      const isStandby = b.autoAssignedToStandby || b.status === 'REASSIGNED';
 
       out.push(
         `#${idx + 1}  ${b.id}  |  ${b.status}  |  ${b.priority || 'NORMAL'}`,
         `    Service    : ${serviceName || ''}`,
         `    Date/Time  : ${b.bookingDate || ''} ${b.bookingTime || ''}`.trim(),
-        `    Technician : ${worker?.name || 'Pending'}`,
+        `    Technician : ${worker?.name || 'Pending'}${isStandby ? ' (Standby)' : ''}`,
         `    Area       : ${neighborhood || ''}`,
+        `    Proof      : ${proofStatus}${b.proof?.materialsUsed ? ` | ${b.proof.materialsUsed}` : ''}`,
         `    Amount     : ₹${b.estimatedPrice ?? 0}`,
         `    Issue      : ${b.problemDescription || ''}`,
         sub
@@ -248,6 +301,22 @@ export function buildReceiptHtml(booking, labels = {}) {
         </table>
       </section>`
       : '';
+
+  const proofTitle = labels.proofTitle || 'Digital Work Proof';
+  const proofStatus = getProofStatus(booking);
+  const dispatchNote = getDispatchNote(booking);
+  const proofSection = booking.proof
+    ? `
+      <section class="card">
+        <h2>${escapeHtml(proofTitle)} · ${escapeHtml(proofStatus)}</h2>
+        ${booking.proof.materialsUsed ? `<p><strong>Materials:</strong> ${escapeHtml(booking.proof.materialsUsed)}</p>` : ''}
+        ${booking.proof.workerNotes ? `<p class="muted"><strong>Work Notes:</strong> ${escapeHtml(booking.proof.workerNotes)}</p>` : ''}
+      </section>`
+    : '';
+
+  const dispatchBanner = dispatchNote
+    ? `<section class="card" style="background:#fffbeb;border-color:#fcd34d;"><p style="margin:0;color:#78350f;"><strong>Dispatch Note:</strong> ${escapeHtml(dispatchNote)}</p></section>`
+    : '';
 
   const ratingNotes = getRatingNotes(booking);
   const ratingSection = booking.rating
@@ -335,6 +404,8 @@ export function buildReceiptHtml(booking, labels = {}) {
       <p class="muted"><strong>${escapeHtml(addressLabel)}:</strong> ${escapeHtml(addressFull)}</p>
     </section>
 
+    ${dispatchBanner}
+    ${proofSection}
     ${splitSection}
     ${ratingSection}
 
@@ -365,6 +436,9 @@ export function buildBookingsCsv(bookings, options = {}) {
     'Neighborhood',
     'Address',
     'Assigned Technician',
+    'Standby Reassigned',
+    'Proof Status',
+    'Materials Used',
     'Estimated Price (INR)',
     'Rating',
     'Problem Description',
@@ -376,6 +450,7 @@ export function buildBookingsCsv(bookings, options = {}) {
     const neighborhood = options.formatNeighborhood
       ? options.formatNeighborhood(b.neighborhood)
       : b.neighborhood;
+    const isStandby = b.autoAssignedToStandby || b.status === 'REASSIGNED';
 
     return [
       b.id,
@@ -388,6 +463,9 @@ export function buildBookingsCsv(bookings, options = {}) {
       neighborhood,
       b.customerAddress || '',
       worker?.name || '',
+      isStandby ? 'YES' : 'NO',
+      getProofStatus(b),
+      b.proof?.materialsUsed || '',
       b.estimatedPrice ?? 0,
       b.rating?.stars ?? '',
       b.problemDescription || '',
@@ -585,6 +663,9 @@ export async function downloadBookingReceiptPdf(booking, labels = {}) {
     booking.customerName,
     booking.customerAddress,
     booking.problemDescription,
+    booking.standbyReason,
+    booking.proof?.materialsUsed,
+    booking.proof?.workerNotes,
     worker?.name,
     booking.rating?.tag,
     getRatingNotes(booking),
@@ -635,19 +716,34 @@ export async function downloadBookingReceiptPdf(booking, labels = {}) {
     ? `${booking.customerAddress || ''} (${neighborhoodDisplay})`
     : booking.customerAddress || '';
 
+  const pdfBodyRows = [
+    ['Customer', booking.customerName || 'Resident'],
+    ['Scheduled Date & Time', `${booking.bookingDate || ''} ${booking.bookingTime || ''}`.trim()],
+    ['Service Category', serviceDisplay],
+    ['Service Address', addressFull],
+    ['Assigned Technician', worker?.name || 'Pending assignment'],
+    ['Reported Issue', booking.problemDescription || ''],
+  ];
+  const pdfDispatchNote = getDispatchNote(booking);
+  if (pdfDispatchNote) {
+    pdfBodyRows.push(['Dispatch Note', pdfDispatchNote]);
+  }
+  if (booking.proof) {
+    pdfBodyRows.push(['Work Proof Status', getProofStatus(booking)]);
+    if (booking.proof.materialsUsed) {
+      pdfBodyRows.push(['Materials Used', booking.proof.materialsUsed]);
+    }
+    if (booking.proof.workerNotes) {
+      pdfBodyRows.push(['Technician Notes', booking.proof.workerNotes]);
+    }
+  }
+
   autoTable(doc, {
     startY: 112,
     margin: { left: 40, right: 40 },
     theme: 'grid',
     head: [['Booking Field', 'Details']],
-    body: [
-      ['Customer', booking.customerName || 'Resident'],
-      ['Scheduled Date & Time', `${booking.bookingDate || ''} ${booking.bookingTime || ''}`.trim()],
-      ['Service Category', serviceDisplay],
-      ['Service Address', addressFull],
-      ['Assigned Technician', worker?.name || 'Pending assignment'],
-      ['Reported Issue', booking.problemDescription || ''],
-    ],
+    body: pdfBodyRows,
     headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontSize: 10 },
     bodyStyles: { fontSize: 10, textColor: [15, 23, 42], cellPadding: 8 },
     columnStyles: { 0: { fontStyle: 'bold', cellWidth: 165, fillColor: [248, 250, 252] } },
@@ -814,11 +910,11 @@ export async function downloadBookingsSummaryPdf(bookings, options = {}) {
     startY: 154,
     margin: { left: 40, right: 40 },
     theme: 'grid',
-    head: [['Ref ID', 'Service', 'Status', 'Priority', 'Date / Time', 'Technician', 'Area', 'Amount']],
+    head: [['Ref ID', 'Service', 'Status', 'Priority', 'Date / Time', 'Technician', 'Proof', 'Standby', 'Amount']],
     body: list.map((b) => {
       const worker = getWorker(b);
       const serviceName = options.formatService ? options.formatService(b.serviceName) : b.serviceName;
-      const area = options.formatNeighborhood ? options.formatNeighborhood(b.neighborhood) : b.neighborhood;
+      const isStandby = b.autoAssignedToStandby || b.status === 'REASSIGNED';
       return [
         b.id,
         serviceName || '',
@@ -826,14 +922,15 @@ export async function downloadBookingsSummaryPdf(bookings, options = {}) {
         b.priority || 'NORMAL',
         `${b.bookingDate || ''} ${b.bookingTime || ''}`.trim(),
         worker?.name || 'Pending',
-        area || '',
+        getProofStatus(b),
+        isStandby ? 'YES' : 'NO',
         asciiCurrency(b.estimatedPrice ?? 0),
       ];
     }),
-    headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontSize: 9 },
-    bodyStyles: { fontSize: 8.5, textColor: [15, 23, 42], cellPadding: 6 },
+    headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontSize: 8.5 },
+    bodyStyles: { fontSize: 8, textColor: [15, 23, 42], cellPadding: 5.5 },
     columnStyles: {
-      7: { halign: 'right', fontStyle: 'bold' },
+      8: { halign: 'right', fontStyle: 'bold' },
     },
     didDrawPage: (data) => {
       doc.setFont('helvetica', 'normal');

@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { MOCK_CUSTOMER, MOCK_WORKERS, MOCK_ADMIN } from '../data/mockData';
 import { INITIAL_MAINTENANCE_REMINDERS } from '../data/servicesData';
-import { rankWorkersForBooking } from '../utils/matchingAlgorithm';
+import { rankWorkersForBooking, getBusyWorkerIds } from '../utils/matchingAlgorithm';
+import { calculateHaversineDistance, estimateArrivalTimeMinutes, interpolateCoordinates } from '../utils/distance';
 
 const AppStateContext = createContext();
 
@@ -11,13 +12,19 @@ export function AppStateProvider({ children }) {
     return localStorage.getItem('coopgig_role') || 'CUSTOMER';
   });
 
-  // Current logged in user object
+  // Workers state (allows real-time rating updates, workload updates, earnings)
+  const [workers, setWorkers] = useState(() => {
+    const saved = localStorage.getItem('coopgig_workers');
+    return saved ? JSON.parse(saved) : MOCK_WORKERS;
+  });
+
+  // Current logged in user object (reads live worker state so earnings/workload update immediately)
   const getCurrentUser = () => {
     switch (activeRole) {
       case 'WORKER_RAHUL':
-        return { ...MOCK_WORKERS[0], roleKey: 'WORKER_RAHUL' };
+        return { ...(workers[0] || MOCK_WORKERS[0]), roleKey: 'WORKER_RAHUL' };
       case 'WORKER_AMIT':
-        return { ...MOCK_WORKERS[1], roleKey: 'WORKER_AMIT' };
+        return { ...(workers[1] || MOCK_WORKERS[1]), roleKey: 'WORKER_AMIT' };
       case 'ADMIN':
         return { ...MOCK_ADMIN, roleKey: 'ADMIN' };
       case 'CUSTOMER':
@@ -25,12 +32,6 @@ export function AppStateProvider({ children }) {
         return { ...MOCK_CUSTOMER, roleKey: 'CUSTOMER' };
     }
   };
-
-  // Workers state (allows real-time rating updates, workload updates, earnings)
-  const [workers, setWorkers] = useState(() => {
-    const saved = localStorage.getItem('coopgig_workers');
-    return saved ? JSON.parse(saved) : MOCK_WORKERS;
-  });
 
   // Bookings list state
   const [bookings, setBookings] = useState(() => {
@@ -66,6 +67,24 @@ export function AppStateProvider({ children }) {
       }
     ];
   });
+
+  // Live customer GPS location (persisted in session state when fetched)
+  const [liveCustomerLocation, setLiveCustomerLocation] = useState(null);
+  // Active en-route live simulation timers per worker ID
+  const [simulatingWorkerIds, setSimulatingWorkerIds] = useState([]);
+  const simTimersRef = useRef({});
+  const workersRef = useRef(workers);
+
+  useEffect(() => {
+    workersRef.current = workers;
+  }, [workers]);
+
+  useEffect(() => {
+    const timers = simTimersRef.current;
+    return () => {
+      Object.values(timers).forEach((timerId) => clearInterval(timerId));
+    };
+  }, []);
 
   // Maintenance Reminders
   const [maintenanceReminders, setMaintenanceReminders] = useState(() => {
@@ -117,6 +136,8 @@ export function AppStateProvider({ children }) {
     setNotifications(prev => prev.filter(n => n.id !== id));
   };
 
+  const busyWorkerIds = Array.from(getBusyWorkerIds(bookings));
+
   // 1. CREATE BOOKING WITH SMART MATCHING
   const createBooking = (bookingInput) => {
     const {
@@ -127,22 +148,31 @@ export function AppStateProvider({ children }) {
       customerLon,
       priority = 'NORMAL',
       customPrice,
+      locationAccuracy = null,
+      locationSource = 'preset',
     } = bookingInput;
 
     const isEmergency = priority === 'EMERGENCY';
+    const currentBusyIds = getBusyWorkerIds(bookings);
 
-    // Run Smart Cooperative Algorithm
+    // Run Smart Cooperative Algorithm (skips workers already on an active task when a free standby exists)
     const matchResult = rankWorkersForBooking(workers, {
       serviceCategory: service.category,
       customerLat,
       customerLon,
       isEmergency,
+      busyWorkerIds: currentBusyIds,
     });
 
     const primary = matchResult.primaryWorker?.worker || workers[0];
     const backup = matchResult.backupWorker?.worker || workers[1];
     const score = matchResult.primaryWorker?.compositeScore || 90;
     const eta = matchResult.primaryWorker?.etaMinutes || 15;
+    const autoAssignedToStandby = Boolean(matchResult.autoAssignedToStandby);
+    const reassignedFromWorkerName = matchResult.reassignedFromWorkerName || '';
+    const standbyReason = autoAssignedToStandby
+      ? `${reassignedFromWorkerName} already has an active task — auto-assigned to standby worker ${primary.name}.`
+      : '';
 
     const newBooking = {
       id: `b-${Date.now()}`,
@@ -156,6 +186,8 @@ export function AppStateProvider({ children }) {
       neighborhood,
       customerLat,
       customerLon,
+      locationAccuracy,
+      locationSource,
       bookingDate: new Date().toISOString().split('T')[0],
       bookingTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       priority,
@@ -169,17 +201,28 @@ export function AppStateProvider({ children }) {
       createdAt: new Date().toISOString(),
       matchBreakdown: matchResult.primaryWorker?.breakdown,
       backupBreakdown: matchResult.backupWorker?.breakdown,
+      autoAssignedToStandby,
+      reassignedFromWorkerName,
+      standbyReason,
       proof: null,
       rating: null,
     };
 
     setBookings(prev => [newBooking, ...prev]);
 
-    addNotification(
-      isEmergency ? '🚨 Emergency Request Dispatched' : '🎯 Smart Match Found',
-      `Assigned ${primary.name} (${score}% match, ${matchResult.primaryWorker?.distanceKm} km). Backup: ${backup.name}.`,
-      isEmergency ? 'emergency' : 'success'
-    );
+    if (autoAssignedToStandby) {
+      addNotification(
+        '🔄 Auto-Assigned to Standby Worker',
+        standbyReason,
+        'warning'
+      );
+    } else {
+      addNotification(
+        isEmergency ? '🚨 Emergency Request Dispatched' : '🎯 Smart Match Found',
+        `Assigned ${primary.name} (${score}% match, ${matchResult.primaryWorker?.distanceKm} km). Backup: ${backup?.name || 'Standby'}.`,
+        isEmergency ? 'emergency' : 'success'
+      );
+    }
 
     return newBooking;
   };
@@ -252,7 +295,7 @@ export function AppStateProvider({ children }) {
     addNotification('⚡ Service In Progress', 'Technician has arrived at premises and commenced work.', 'info');
   };
 
-  // 5. COMPLETE SERVICE WITH BEFORE/AFTER PROOF
+  // 5. COMPLETE SERVICE WITH BEFORE/AFTER PROOF (preserves live GPS geostamp when captured)
   const completeService = (bookingId, proofData) => {
     setBookings(prev =>
       prev.map(b => {
@@ -263,8 +306,10 @@ export function AppStateProvider({ children }) {
             proof: {
               ...proofData,
               uploadedAt: new Date().toISOString(),
-              geostampLat: b.customerLat,
-              geostampLon: b.customerLon,
+              geostampLat: proofData.geostampLat ?? b.customerLat,
+              geostampLon: proofData.geostampLon ?? b.customerLon,
+              geostampAccuracy: proofData.geostampAccuracy ?? null,
+              locationSource: proofData.locationSource || 'booking',
               verifiedByCustomer: false,
             },
           };
@@ -434,6 +479,150 @@ export function AppStateProvider({ children }) {
     addNotification('🔄 Demo Reset', 'Default personas, workers, and ratings restored.', 'info');
   };
 
+  // 9. REAL-TIME LIVE LOCATION TRACKING ACTIONS
+  const updateCustomerLiveLocation = (coords) => {
+    if (!coords) return;
+    setLiveCustomerLocation({
+      ...coords,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const updateWorkerLiveLocation = (workerId, coords) => {
+    if (!workerId || !coords) return;
+    const nowIso = new Date().toISOString();
+
+    setWorkers(prev =>
+      prev.map(w => {
+        if (w.id === workerId) {
+          return {
+            ...w,
+            latitude: coords.lat,
+            longitude: coords.lng,
+            liveAccuracy: coords.accuracy ?? null,
+            liveSource: coords.source || 'gps',
+            lastLocationAt: nowIso,
+          };
+        }
+        return w;
+      })
+    );
+
+    // Refresh live ETA & distance on active bookings assigned to this worker
+    setBookings(prev =>
+      prev.map(b => {
+        const isAssigned = b.assignedWorkerId === workerId;
+        const isActive = ['MATCHED', 'ACCEPTED', 'REASSIGNED', 'IN_PROGRESS'].includes(b.status);
+        if (!isAssigned || !isActive) return b;
+        const dist = calculateHaversineDistance(b.customerLat, b.customerLon, coords.lat, coords.lng);
+        const eta = estimateArrivalTimeMinutes(dist);
+        const updateWorkerObj = (obj) =>
+          obj && obj.id === workerId
+            ? { ...obj, latitude: coords.lat, longitude: coords.lng, liveAccuracy: coords.accuracy ?? null, liveSource: coords.source || 'gps', lastLocationAt: nowIso }
+            : obj;
+        return {
+          ...b,
+          etaMinutes: eta,
+          liveDistanceKm: dist,
+          primaryWorker: updateWorkerObj(b.primaryWorker),
+          backupWorker: updateWorkerObj(b.backupWorker),
+        };
+      })
+    );
+  };
+
+  const updateBookingCustomerLocation = (bookingId, coords) => {
+    if (!bookingId || !coords) return;
+    setBookings(prev =>
+      prev.map(b => {
+        if (b.id !== bookingId) return b;
+        const activeWorker = b.status === 'REASSIGNED' ? b.backupWorker : b.primaryWorker;
+        const dist = activeWorker
+          ? calculateHaversineDistance(coords.lat, coords.lng, activeWorker.latitude, activeWorker.longitude)
+          : b.liveDistanceKm;
+        return {
+          ...b,
+          customerLat: coords.lat,
+          customerLon: coords.lng,
+          locationAccuracy: coords.accuracy ?? null,
+          locationSource: coords.source || 'gps',
+          neighborhood: coords.wardKey || b.neighborhood,
+          liveDistanceKm: dist,
+          etaMinutes: typeof dist === 'number' ? estimateArrivalTimeMinutes(dist) : b.etaMinutes,
+        };
+      })
+    );
+    updateCustomerLiveLocation(coords);
+  };
+
+  const stopWorkerRouteSimulation = (workerId) => {
+    if (simTimersRef.current[workerId]) {
+      clearInterval(simTimersRef.current[workerId]);
+      delete simTimersRef.current[workerId];
+    }
+    setSimulatingWorkerIds(prev => prev.filter(id => id !== workerId));
+  };
+
+  const startWorkerRouteSimulation = (workerId, targetLat, targetLng) => {
+    if (!workerId) return;
+    stopWorkerRouteSimulation(workerId);
+
+    setSimulatingWorkerIds(prev => (prev.includes(workerId) ? prev : [...prev, workerId]));
+
+    simTimersRef.current[workerId] = setInterval(() => {
+      const target = workersRef.current.find(w => w.id === workerId);
+      if (!target) {
+        stopWorkerRouteSimulation(workerId);
+        return;
+      }
+
+      const remaining = calculateHaversineDistance(target.latitude, target.longitude, targetLat, targetLng);
+      if (remaining <= 0.1) {
+        stopWorkerRouteSimulation(workerId);
+        addNotification('📍 Technician Arrived', `${target.name} has reached the customer location.`, 'success');
+        return;
+      }
+
+      const next = interpolateCoordinates(target.latitude, target.longitude, targetLat, targetLng, 0.22);
+      const nowIso = new Date().toISOString();
+
+      setWorkers(prevWorkers =>
+        prevWorkers.map(w =>
+          w.id === workerId
+            ? {
+                ...w,
+                latitude: next.lat,
+                longitude: next.lng,
+                liveAccuracy: 12,
+                liveSource: 'simulated',
+                lastLocationAt: nowIso,
+              }
+            : w
+        )
+      );
+
+      setBookings(prevBookings =>
+        prevBookings.map(b => {
+          const isAssigned = b.assignedWorkerId === workerId;
+          const isActive = ['MATCHED', 'ACCEPTED', 'REASSIGNED', 'IN_PROGRESS'].includes(b.status);
+          if (!isAssigned || !isActive) return b;
+          const dist = calculateHaversineDistance(b.customerLat, b.customerLon, next.lat, next.lng);
+          const updateObj = (obj) =>
+            obj && obj.id === workerId
+              ? { ...obj, latitude: next.lat, longitude: next.lng, liveSource: 'simulated', lastLocationAt: nowIso }
+              : obj;
+          return {
+            ...b,
+            liveDistanceKm: dist,
+            etaMinutes: estimateArrivalTimeMinutes(dist),
+            primaryWorker: updateObj(b.primaryWorker),
+            backupWorker: updateObj(b.backupWorker),
+          };
+        })
+      );
+    }, 2000);
+  };
+
   return (
     <AppStateContext.Provider
       value={{
@@ -441,7 +630,10 @@ export function AppStateProvider({ children }) {
         setActiveRole,
         currentUser: getCurrentUser(),
         workers,
+        busyWorkerIds,
         bookings,
+        liveCustomerLocation,
+        simulatingWorkerIds,
         maintenanceReminders,
         notifications,
         addNotification,
@@ -454,6 +646,11 @@ export function AppStateProvider({ children }) {
         rateService,
         splitBookingBill,
         bookMaintenanceReminder,
+        updateCustomerLiveLocation,
+        updateWorkerLiveLocation,
+        updateBookingCustomerLocation,
+        startWorkerRouteSimulation,
+        stopWorkerRouteSimulation,
         resetDemoData,
       }}
     >

@@ -114,3 +114,98 @@ export const SAMPLE_WORK_PROOFS = {
     notes: 'Drain siphon dismantled, hair clog flushed with chemical agent, sealed with silicone ring.',
   }
 };
+
+// Verified cooperative customer reviews & testimonials linked to seeded workers
+export const VERIFIED_REVIEWS = [
+  {
+    id: 'rev-101',
+    workerId: 'w1',
+    workerName: 'Rahul Kumar',
+    customerName: 'Meera Kulkarni',
+    neighborhood: 'Pimpri',
+    serviceName: 'Electrical Repair',
+    stars: 5,
+    tag: 'Fair & Punctual',
+    comment:
+      'Fixed our tripping MCB and burnt kitchen socket in under 30 minutes. Before and after photos with itemized parts gave complete peace of mind.',
+    date: '2026-09-12',
+    proofVerified: true,
+    isLiveAudit: false,
+  },
+  {
+    id: 'rev-102',
+    workerId: 'w2',
+    workerName: 'Amit Sharma',
+    customerName: 'Rohan Deshmukh',
+    neighborhood: 'Wakad',
+    serviceName: 'Plumbing Service',
+    stars: 5,
+    tag: 'Zero Waste',
+    comment:
+      'Rahul was busy on an emergency call so Amit was auto-assigned as standby. Arrived in 14 minutes, stopped the sink leak cleanly, and charged the exact ward rate.',
+    date: '2026-09-10',
+    proofVerified: true,
+    isLiveAudit: false,
+  },
+  {
+    id: 'rev-103',
+    workerId: 'w3',
+    workerName: 'Sameer Joshi',
+    customerName: 'Snehal Patil',
+    neighborhood: 'Baner',
+    serviceName: 'Garden Maintenance',
+    stars: 4,
+    tag: 'Skillful Execution',
+    comment:
+      'Trimmed our terrace planters, cleared dried leaves, and checked drip lines neatly. Polite member and very transparent billing via UPI.',
+    date: '2026-09-08',
+    proofVerified: true,
+    isLiveAudit: false,
+  },
+  {
+    id: 'rev-104',
+    workerId: 'w1',
+    workerName: 'Rahul Kumar',
+    customerName: 'Vikram Sawant',
+    neighborhood: 'Nigdi',
+    serviceName: 'AC Servicing & Gas Check',
+    stars: 5,
+    tag: 'Honest Pricing',
+    comment:
+      'Explained why gas refilling was not even needed—just cleaned the coils and drain pipe. Saved us thousands compared to commercial apps.',
+    date: '2026-09-06',
+    proofVerified: true,
+    isLiveAudit: false,
+  },
+  {
+    id: 'rev-105',
+    workerId: 'w2',
+    workerName: 'Amit Sharma',
+    customerName: 'Anjali Jadhav',
+    neighborhood: 'Chinchwad',
+    serviceName: 'Electrical Repair',
+    stars: 5,
+    tag: 'Fair & Punctual',
+    comment:
+      'Tracked Amit live on the map as he arrived from Hinjewadi Road. Replaced two ceiling fan regulators safely and tested everything before sign-off.',
+    date: '2026-09-04',
+    proofVerified: true,
+    isLiveAudit: false,
+  },
+  {
+    id: 'rev-106',
+    workerId: 'w3',
+    workerName: 'Sameer Joshi',
+    customerName: 'Prakash Nair',
+    neighborhood: 'Kothrud',
+    serviceName: 'Electrical Repair',
+    stars: 5,
+    tag: 'Skillful Execution',
+    comment:
+      'Rewired our balcony lighting with weatherproof switches and shared the digital receipt directly on the app. Dependable cooperative service.',
+    date: '2026-09-02',
+    proofVerified: false,
+    isLiveAudit: false,
+  },
+];
+

@@ -18,7 +18,8 @@ import {
   Download,
   FileDown,
   FileText,
-  Wind
+  Wind,
+  Navigation
 } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -28,6 +29,7 @@ import { WorkVerificationModal } from '../components/WorkVerificationModal';
 import { BillSplitModal } from '../components/BillSplitModal';
 import { WorkTimeline } from '../components/WorkTimeline';
 import { ReceiptModal } from '../components/ReceiptModal';
+import { LiveTrackingModal } from '../components/LiveTrackingModal';
 import { SERVICES_CATALOG } from '../data/servicesData';
 import {
   downloadBookingsSummaryCsv,
@@ -54,6 +56,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
   const [activeVerificationBooking, setActiveVerificationBooking] = useState(null);
   const [activeSplitBooking, setActiveSplitBooking] = useState(null);
   const [activeReceiptBooking, setActiveReceiptBooking] = useState(null);
+  const [activeTrackingBooking, setActiveTrackingBooking] = useState(null);
   const [ratingModalBooking, setRatingModalBooking] = useState(null);
 
   // Rating input state
@@ -212,12 +215,12 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
       {/* Quick Services Carousel / Grid */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+          <h2 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
             {t('customer.popularCategories')}
           </h2>
           <button 
             onClick={() => onNavigateToBook('normal')}
-            className="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1"
+            className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1"
           >
             <span>{t('customer.browseAll')}</span>
             <ChevronRight className="w-3 h-3" />
@@ -231,9 +234,9 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
               <button
                 key={s.id}
                 onClick={() => onSelectService(s)}
-                className="p-3.5 bg-white rounded-xl border border-slate-200/90 hover:border-slate-400 hover:shadow-xs transition-all text-left flex flex-col items-start group"
+                className="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 hover:shadow-xs transition-all text-left flex flex-col items-start group"
               >
-                <div className="w-8 h-8 rounded-lg bg-slate-100 group-hover:bg-slate-900 group-hover:text-white border border-slate-200 flex items-center justify-center text-slate-700 mb-2 transition-colors">
+                <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 group-hover:bg-slate-900 dark:group-hover:bg-slate-100 group-hover:text-white dark:group-hover:text-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-300 mb-2 transition-colors">
                   {s.category === 'Electrical' && <Zap className="w-4 h-4" />}
                   {s.category === 'Plumbing' && <Wrench className="w-4 h-4" />}
                   {s.category === 'Cleaning' && <Sparkles className="w-4 h-4" />}
@@ -241,8 +244,8 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                   {s.category === 'Gardening' && <ShieldCheck className="w-4 h-4" />}
                   {s.category === 'Cooking' && <Users className="w-4 h-4" />}
                 </div>
-                <span className="text-xs font-semibold text-slate-900 group-hover:text-slate-900 line-clamp-1">{loc.localizedName}</span>
-                <span className="text-[11px] text-slate-500 mt-0.5 font-mono">₹{s.basePrice} {t('customer.base')}</span>
+                <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 line-clamp-1">{loc.localizedName}</span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono">₹{s.basePrice} {t('customer.base')}</span>
               </button>
             );
           })}
@@ -254,12 +257,12 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-slate-700" />
-              <h2 className="text-base font-bold text-slate-900 font-heading">
+              <Clock className="w-4 h-4 text-slate-700 dark:text-slate-300" />
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 font-heading">
                 {t('customer.historyTitle')}
               </h2>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {t('customer.historySub')}
             </p>
           </div>
@@ -274,16 +277,16 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t('customer.filterPlaceholder')}
-                className="pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-700 w-48 sm:w-56"
+                className="pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-700 dark:focus:ring-slate-400 w-48 sm:w-56"
               />
             </div>
 
             {/* Filter Pills */}
-            <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-semibold">
+            <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">
               <button
                 onClick={() => setStatusFilter('ALL')}
                 className={`px-2.5 py-1 rounded-md transition-colors ${
-                  statusFilter === 'ALL' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'
+                  statusFilter === 'ALL' ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 shadow-2xs font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {t('customer.filterAll', { count: bookings.length })}
@@ -291,7 +294,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
               <button
                 onClick={() => setStatusFilter('ACTIVE')}
                 className={`px-2.5 py-1 rounded-md transition-colors ${
-                  statusFilter === 'ACTIVE' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'
+                  statusFilter === 'ACTIVE' ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 shadow-2xs font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {t('customer.filterActive', { count: activeCount })}
@@ -299,7 +302,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
               <button
                 onClick={() => setStatusFilter('COMPLETED')}
                 className={`px-2.5 py-1 rounded-md transition-colors ${
-                  statusFilter === 'COMPLETED' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'
+                  statusFilter === 'COMPLETED' ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 shadow-2xs font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {t('customer.filterDone', { count: completedCount })}
@@ -308,7 +311,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                 <button
                   onClick={() => setStatusFilter('EMERGENCY')}
                   className={`px-2.5 py-1 rounded-md transition-colors ${
-                    statusFilter === 'EMERGENCY' ? 'bg-red-700 text-white shadow-2xs font-bold' : 'text-red-700 hover:bg-red-100'
+                    statusFilter === 'EMERGENCY' ? 'bg-red-700 text-white shadow-2xs font-bold' : 'text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/60'
                   }`}
                 >
                   {t('customer.filterEmergency', { count: emergencyCount })}
@@ -321,7 +324,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                 <button
                   type="button"
                   onClick={handleExportSummaryPdf}
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white text-white dark:text-slate-900 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
                 >
                   <FileDown className="w-3.5 h-3.5" />
                   <span>{t('customer.exportSummaryPdf')}</span>
@@ -329,17 +332,17 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                 <button
                   type="button"
                   onClick={handleExportSummaryTxt}
-                  className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                  className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
                 >
-                  <FileText className="w-3.5 h-3.5 text-slate-700" />
+                  <FileText className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300" />
                   <span>{t('customer.exportSummaryTxt')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleExportCsv}
-                  className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                  className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
                 >
-                  <Download className="w-3.5 h-3.5 text-slate-700" />
+                  <Download className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300" />
                   <span>{t('customer.exportCsv')}</span>
                 </button>
               </div>
@@ -349,7 +352,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
 
         {/* Filtered Bookings List */}
         {filteredBookings.length === 0 ? (
-          <div className="p-8 rounded-xl bg-white border border-slate-200 text-center text-slate-500">
+          <div className="p-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-slate-500 dark:text-slate-400">
             <p className="text-xs font-medium">{t('customer.emptyRecords')}</p>
           </div>
         ) : (
@@ -365,44 +368,49 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
               return (
                 <div
                   key={booking.id}
-                  className={`bg-white rounded-xl border p-5 shadow-xs transition-all space-y-4 ${
+                  className={`bg-white dark:bg-slate-900 rounded-xl border p-5 shadow-xs transition-all space-y-4 ${
                     isReassigned 
-                      ? 'border-purple-300 ring-1 ring-purple-300' 
-                      : 'border-slate-200/90 hover:border-slate-300'
+                      ? 'border-purple-300 dark:border-purple-700 ring-1 ring-purple-300 dark:ring-purple-700' 
+                      : 'border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                   }`}
                 >
                   {/* Booking Card Header */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
                     <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-bold text-slate-900">{getServiceNameByRaw(booking.serviceName)}</h3>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">{getServiceNameByRaw(booking.serviceName)}</h3>
                         <StatusBadge status={booking.status} isEmergency={isEmergency} />
                         {isReassigned && (
-                          <span className="px-2 py-0.2 rounded text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                          <span className="px-2 py-0.2 rounded text-[10px] font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
                             {t('customer.failoverBadge')}
                           </span>
                         )}
+                        {booking.autoAssignedToStandby && !isReassigned && (
+                          <span className="px-2 py-0.2 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                            {t('score.standbyAutoBadge')}
+                          </span>
+                        )}
                       </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        {t('customer.refLabel')} <span className="font-mono font-semibold text-slate-700">{booking.id}</span> • {booking.bookingDate} {t('customer.at')} {booking.bookingTime}
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        {t('customer.refLabel')} <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">{booking.id}</span> • {booking.bookingDate} {t('customer.at')} {booking.bookingTime}
                       </p>
                     </div>
 
                     <div className="text-left sm:text-right">
                       <span className="text-[11px] text-slate-400 block font-medium">{t('customer.estimatedCharge')}</span>
-                      <span className="text-base font-bold text-slate-900 font-mono">₹{booking.estimatedPrice}</span>
+                      <span className="text-base font-bold text-slate-900 dark:text-slate-100 font-mono">₹{booking.estimatedPrice}</span>
                     </div>
                   </div>
 
                   {/* Problem & Address Info */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-lg border border-slate-200">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 dark:bg-slate-800/70 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
                     <div>
                       <span className="text-[10px] font-bold text-slate-400 uppercase block">{t('customer.reportedIssue')}</span>
-                      <p className="font-semibold text-slate-800 mt-0.5">{booking.problemDescription}</p>
+                      <p className="font-semibold text-slate-800 dark:text-slate-200 mt-0.5">{booking.problemDescription}</p>
                     </div>
                     <div>
                       <span className="text-[10px] font-bold text-slate-400 uppercase block">{t('customer.dispatchLocation')}</span>
-                      <p className="font-medium text-slate-800 mt-0.5">{booking.customerAddress} ({getNeighborhoodLabel(booking.neighborhood)})</p>
+                      <p className="font-medium text-slate-800 dark:text-slate-200 mt-0.5">{booking.customerAddress} ({getNeighborhoodLabel(booking.neighborhood)})</p>
                     </div>
                   </div>
 
@@ -412,28 +420,45 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                       <img
                         src={activeWorker?.avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150'}
                         alt={activeWorker?.name}
-                        className="w-10 h-10 rounded-lg object-cover border border-slate-300 shadow-2xs"
+                        className="w-10 h-10 rounded-lg object-cover border border-slate-300 dark:border-slate-700 shadow-2xs"
                       />
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-slate-900">{activeWorker?.name}</span>
-                          <span className="text-xs text-amber-600 font-semibold">⭐ {activeWorker?.rating}</span>
+                          <span className="text-xs font-bold text-slate-900 dark:text-slate-100">{activeWorker?.name}</span>
+                          <span className="text-xs text-amber-600 dark:text-amber-400 font-semibold">⭐ {activeWorker?.rating}</span>
                         </div>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
                           {activeWorker?.skills?.slice(0, 2).join(', ')} • {t('customer.eta', { mins: booking.etaMinutes || 12 })}
+                          {typeof booking.liveDistanceKm === 'number' && (
+                            <span className="ml-1.5 font-mono text-emerald-700 dark:text-emerald-400 font-semibold">
+                              ({booking.liveDistanceKm} km)
+                            </span>
+                          )}
                         </p>
                       </div>
                     </div>
 
                     {/* Quick Interactive Actions */}
                     <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                      {/* Live GPS Location Tracking for Active Bookings */}
+                      {!isCompleted && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTrackingBooking(booking)}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
+                        >
+                          <Navigation className="w-3.5 h-3.5" />
+                          <span>{t('location.liveTrackBtn')}</span>
+                        </button>
+                      )}
+
                       {/* Direct Message Worker */}
                       <button
                         onClick={onOpenChat}
-                        className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                        className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
                         title={t('customer.chatTechnician')}
                       >
-                        <MessageSquare className="w-3.5 h-3.5 text-slate-700" />
+                        <MessageSquare className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300" />
                         <span>{t('customer.chatTechnician')}</span>
                       </button>
 
@@ -441,9 +466,9 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                       {isCompleted && (
                         <button
                           onClick={() => setActiveVerificationBooking(booking)}
-                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
+                          className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
                         >
-                          <FileCheck2 className="w-3.5 h-3.5 text-slate-700" />
+                          <FileCheck2 className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300" />
                           <span>{t('customer.inspectProof')}</span>
                         </button>
                       )}
@@ -451,9 +476,9 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                       {/* Bill Splitting */}
                       <button
                         onClick={() => setActiveSplitBooking(booking)}
-                        className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
+                        className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
                       >
-                        <Share2 className="w-3.5 h-3.5 text-slate-700" />
+                        <Share2 className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300" />
                         <span>{t('customer.splitBill')}</span>
                       </button>
 
@@ -461,10 +486,10 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                       <button
                         type="button"
                         onClick={() => setActiveReceiptBooking(booking)}
-                        className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
+                        className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
                         title={t('customer.downloadReceipt')}
                       >
-                        <FileDown className="w-3.5 h-3.5 text-slate-700" />
+                        <FileDown className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300" />
                         <span>{t('customer.downloadReceipt')}</span>
                       </button>
 
@@ -481,8 +506,8 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
 
                       {/* Rated confirmation */}
                       {isRated && (
-                        <div className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-medium flex items-center gap-1 border border-slate-200">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        <div className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium flex items-center gap-1 border border-slate-200 dark:border-slate-700">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                           <span>{t('customer.ratedSummary', { stars: booking.rating?.stars, tag: booking.rating?.tag })}</span>
                         </div>
                       )}
@@ -538,9 +563,11 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
 
       {/* Work Verification Modal */}
       <WorkVerificationModal
+        key={activeVerificationBooking?.id || 'customer-verify-modal'}
         isOpen={Boolean(activeVerificationBooking)}
         onClose={() => setActiveVerificationBooking(null)}
         booking={activeVerificationBooking}
+        onDownloadReceipt={(b) => setActiveReceiptBooking(b)}
         onVerifyAndRate={() => {
           if (activeVerificationBooking) {
             handleOpenRating(activeVerificationBooking);
@@ -567,26 +594,43 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
         booking={activeReceiptBooking}
       />
 
+      {/* Real-Time Live Location Tracking Modal */}
+      <LiveTrackingModal
+        isOpen={Boolean(activeTrackingBooking)}
+        onClose={() => setActiveTrackingBooking(null)}
+        booking={
+          activeTrackingBooking
+            ? bookings.find((b) => b.id === activeTrackingBooking.id) || activeTrackingBooking
+            : null
+        }
+      />
+
       {/* Customer Rating Modal */}
       {ratingModalBooking && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-5 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-                <h3 className="text-sm font-bold text-slate-900">{t('customer.ratingModalTitle')}</h3>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">{t('customer.ratingModalTitle')}</h3>
               </div>
               <button
                 onClick={() => setRatingModalBooking(null)}
-                className="text-slate-400 hover:text-slate-600 text-sm"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm"
               >
                 ✕
               </button>
             </div>
 
             <div className="text-center py-1">
-              <p className="text-xs text-slate-600 mb-2">
-                {t('customer.ratePrompt')} <strong>{ratingModalBooking.primaryWorker?.name}</strong>:
+              <p className="text-xs text-slate-600 dark:text-slate-300 mb-2">
+                {t('customer.ratePrompt')}{' '}
+                <strong className="text-slate-900 dark:text-slate-100">
+                  {(ratingModalBooking.status === 'REASSIGNED'
+                    ? ratingModalBooking.backupWorker?.name
+                    : ratingModalBooking.primaryWorker?.name) || ''}
+                </strong>
+                :
               </p>
               <div className="flex items-center justify-center gap-1.5">
                 {[1, 2, 3, 4, 5].map((star) => (
@@ -597,20 +641,20 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                   >
                     <Star
                       className={`w-6 h-6 ${
-                        star <= ratingStars ? 'text-amber-500 fill-amber-500' : 'text-slate-300'
+                        star <= ratingStars ? 'text-amber-500 fill-amber-500' : 'text-slate-300 dark:text-slate-600'
                       }`}
                     />
                   </button>
                 ))}
               </div>
-              <span className="text-xs font-semibold text-slate-700 block mt-1">
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mt-1">
                 {ratingStars === 5 ? t('customer.verifiedSatisfactory') : t('customer.starsLabel', { stars: ratingStars })}
               </span>
             </div>
 
             {/* Cooperative Tags */}
             <div className="space-y-1">
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+              <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
                 {t('customer.tagsLabel')}
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -620,8 +664,8 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                     onClick={() => setCooperativeTag(tag)}
                     className={`text-xs px-2.5 py-1 rounded-md border font-medium transition-colors ${
                       cooperativeTag === tag
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-700 border-slate-300'
+                        ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100'
+                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
                     }`}
                   >
                     {tag}
@@ -632,20 +676,20 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
 
             {/* Comments */}
             <div className="space-y-1">
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+              <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
                 {t('customer.remarksLabel')}
               </label>
               <textarea
                 rows={2}
                 value={reviewComment}
                 onChange={(e) => setReviewComment(e.target.value)}
-                className="w-full p-2 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-slate-700 focus:outline-none"
+                className="w-full p-2 text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-1 focus:ring-slate-700 dark:focus:ring-slate-400 focus:outline-none"
               />
             </div>
 
             <button
               onClick={handleSubmitRating}
-              className="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs border border-slate-900 shadow-xs flex items-center justify-center gap-1.5"
+              className="w-full py-2.5 rounded-lg bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white text-white dark:text-slate-900 font-semibold text-xs border border-slate-900 dark:border-slate-100 shadow-xs flex items-center justify-center gap-1.5"
             >
               <CheckCircle2 className="w-4 h-4" />
               {t('customer.submitReview')}

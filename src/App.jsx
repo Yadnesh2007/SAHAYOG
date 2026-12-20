@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AppStateProvider } from './context/AppStateContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
 import { NotificationToast } from './components/NotificationToast';
 import { DemoGuidePanel } from './components/DemoGuidePanel';
@@ -42,7 +43,7 @@ function MainLayout() {
     setVoiceIntentForBook({
       ...intent,
       autoMatch: Boolean(options.autoMatch),
-      _appliedAt: Date.now(),
+      appliedAt: Date.now(),
     });
     setCurrentView('book');
   };
@@ -58,7 +59,7 @@ function MainLayout() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100 text-slate-800">
+    <div className="min-h-screen flex flex-col bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-200">
       {/* Global Navbar with Sahayog Branding, Sign In, Command Palette & Chat Triggers */}
       <Navbar
         currentView={currentView}
@@ -87,7 +88,7 @@ function MainLayout() {
 
         {currentView === 'book' && (
           <BookServicePage
-            key={`${voiceIntentForBook?._appliedAt || 'manual'}-${selectedServiceForBook?.id || 'default'}`}
+            key={`${voiceIntentForBook?.appliedAt || 'manual'}-${selectedServiceForBook?.id || 'default'}`}
             initialService={selectedServiceForBook}
             initialIntent={voiceIntentForBook}
             onOpenVoiceModal={() => setIsVoiceModalOpen(true)}
@@ -115,13 +116,13 @@ function MainLayout() {
       </main>
 
       {/* Professional Municipal Footer */}
-      <footer className="bg-white border-t border-slate-200/90 py-6 text-xs text-slate-500">
+      <footer className="bg-white dark:bg-slate-900 border-t border-slate-200/90 dark:border-slate-800 py-6 text-xs text-slate-500 dark:text-slate-400 transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-800">{t('appName')} ({t('appNativeTag')})</span>
+            <span className="font-bold text-slate-800 dark:text-slate-100">{t('appName')} ({t('appNativeTag')})</span>
             <span>{t('footer.tagline')}</span>
           </div>
-          <p className="text-slate-400">
+          <p className="text-slate-400 dark:text-slate-500">
             {t('footer.zone')}
           </p>
         </div>
@@ -164,10 +165,12 @@ function MainLayout() {
 
 export default function App() {
   return (
-    <AppStateProvider>
-      <LanguageProvider>
-        <MainLayout />
-      </LanguageProvider>
-    </AppStateProvider>
+    <ThemeProvider>
+      <AppStateProvider>
+        <LanguageProvider>
+          <MainLayout />
+        </LanguageProvider>
+      </AppStateProvider>
+    </ThemeProvider>
   );
 }

@@ -5,6 +5,19 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231e293b'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0f172a" />
+    <script>
+      (function () {
+        try {
+          var saved = window.localStorage.getItem('sahayog_theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = saved ? saved === 'dark' : prefersDark;
+          document.documentElement.classList.toggle('dark', isDark);
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+        } catch (e) {
+          // Ignore storage restrictions
+        }
+      })();
+    </script>
     <meta name="robots" content="index, follow" />
     <meta name="author" content="Sahayog Cooperative Services" />
     <meta
@@ -39,10 +52,13 @@
     />
     <meta name="twitter:image" content="/images/smart_city_township_aerial.jpg" />
 
-    <!-- Dynamic canonical & og:url -->
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
+
+    <!-- Dynamic canonical, og:url & multilingual hreflang alternates -->
     <script>
       (function () {
-        var url = window.location.origin + window.location.pathname;
+        var origin = window.location.origin;
+        var url = origin + window.location.pathname;
         var canonical = document.createElement('link');
         canonical.setAttribute('rel', 'canonical');
         canonical.setAttribute('href', url);
@@ -51,6 +67,18 @@
         ogUrl.setAttribute('property', 'og:url');
         ogUrl.setAttribute('content', url);
         document.head.appendChild(ogUrl);
+        [
+          ['en', url],
+          ['hi', url + '?lang=hi'],
+          ['mr', url + '?lang=mr'],
+          ['x-default', url],
+        ].forEach(function (pair) {
+          var alt = document.createElement('link');
+          alt.setAttribute('rel', 'alternate');
+          alt.setAttribute('hreflang', pair[0]);
+          alt.setAttribute('href', pair[1]);
+          document.head.appendChild(alt);
+        });
       })();
     </script>
 
@@ -75,6 +103,54 @@
         }
       }
     </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How does Sahayog cooperative booking differ from commercial apps?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sahayog is a community-run collective for Pimpri-Chinchwad households. Requests are matched fairly to verified local technicians using skill fit, live distance, and anti-burnout daily workload limits with zero commission."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens if my preferred technician is already busy on another task?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Our dispatcher automatically detects active tasks and assigns the best free standby cooperative member right away at the same standardized ward rate."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How fast is emergency dispatch for urgent electrical or plumbing faults?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "In Emergency mode, matching prioritizes immediate availability, emergency certification, and proximity. Average arrival across PCMC wards is 12 to 15 minutes with live GPS tracking."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are there extra surge fees during emergency dispatch requests?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No algorithmic surge pricing is applied. Emergency visits follow the transparent ward-committee base rate plus any itemized spare parts."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does zero-commission pricing work and how do I pay?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "100% of the service fee goes directly to the technician who completes your repair. You pay directly via UPI QR or cash after inspecting the finished work."
+            }
+          }
+        ]
+      }
+    </script>
 
     <!-- Google Fonts: Inter and Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -91,7 +167,7 @@
       crossorigin=""
     />
   </head>
-  <body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen">
+  <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen transition-colors duration-200">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

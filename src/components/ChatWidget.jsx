@@ -115,10 +115,12 @@ export function ChatWidget({ isOpenExternal, onCloseExternal }) {
     },
   ]);
 
-  // Auto scroll to bottom
+  // Auto scroll to bottom when chat opens or messages/typing update
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isTyping, isOpen]);
+    if (isOpen && (messages.length > 0 || isTyping)) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages.length, isTyping, isOpen]);
 
   const handleSendMessage = (textToSend) => {
     const text = textToSend || inputText;
@@ -207,9 +209,9 @@ export function ChatWidget({ isOpenExternal, onCloseExternal }) {
 
       {/* Main Chat Drawer/Box */}
       {isOpen && (
-        <div className="fixed bottom-5 right-5 z-50 w-full max-w-sm sm:max-w-md bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col h-[520px] max-h-[85vh] animate-fadeIn">
+        <div className="fixed bottom-5 right-5 z-50 w-full max-w-sm sm:max-w-md bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col h-[520px] max-h-[85vh] animate-fadeIn">
           {/* Header */}
-          <div className="p-3.5 bg-slate-900 text-white rounded-t-xl flex items-center justify-between">
+          <div className="p-3.5 bg-slate-900 dark:bg-slate-950 text-white rounded-t-xl border-b border-transparent dark:border-slate-800 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200">
                 {activeChannel === 'worker' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4 text-slate-200" />}
@@ -243,13 +245,13 @@ export function ChatWidget({ isOpenExternal, onCloseExternal }) {
           </div>
 
           {/* Channel Tabs */}
-          <div className="flex border-b border-slate-200 bg-slate-50 text-xs font-semibold">
+          <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-xs font-semibold">
             <button
               onClick={() => setActiveChannel('worker')}
               className={`flex-1 py-2 text-center transition-colors border-b-2 ${
                 activeChannel === 'worker'
-                  ? 'border-slate-900 text-slate-900 bg-white font-bold'
-                  : 'border-transparent text-slate-500 hover:text-slate-700'
+                  ? 'border-slate-900 dark:border-slate-100 text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800/80 font-bold'
+                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
               }`}
             >
               {t('chat.tabWorker')}
@@ -258,8 +260,8 @@ export function ChatWidget({ isOpenExternal, onCloseExternal }) {
               onClick={() => setActiveChannel('bot')}
               className={`flex-1 py-2 text-center transition-colors border-b-2 ${
                 activeChannel === 'bot'
-                  ? 'border-slate-900 text-slate-900 bg-white font-bold'
-                  : 'border-transparent text-slate-500 hover:text-slate-700'
+                  ? 'border-slate-900 dark:border-slate-100 text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800/80 font-bold'
+                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
               }`}
             >
               {t('chat.tabBot')}
@@ -267,7 +269,7 @@ export function ChatWidget({ isOpenExternal, onCloseExternal }) {
           </div>
 
           {/* Messages Feed */}
-          <div className="flex-1 p-3.5 overflow-y-auto space-y-3 bg-slate-50/70 text-xs">
+          <div className="flex-1 p-3.5 overflow-y-auto space-y-3 bg-slate-50/70 dark:bg-slate-950/70 text-xs">
             {filteredMessages.map((msg) => {
               const isMe = msg.sender === 'customer';
               return (
@@ -281,8 +283,8 @@ export function ChatWidget({ isOpenExternal, onCloseExternal }) {
                   <div
                     className={`max-w-[82%] px-3 py-2 rounded-lg leading-relaxed shadow-2xs ${
                       isMe
-                        ? 'bg-slate-900 text-white rounded-br-none'
-                        : 'bg-white border border-slate-200 text-slate-800 rounded-bl-none'
+                        ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-br-none'
+                        : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-bl-none'
                     }`}
                   >
                     {resolveMessageText(msg)}
@@ -306,7 +308,7 @@ export function ChatWidget({ isOpenExternal, onCloseExternal }) {
           </div>
 
           {/* Quick Query Chips & WhatsApp Escalation */}
-          <div className="px-3 py-2 bg-white border-t border-slate-200/80 space-y-2">
+          <div className="px-3 py-2 bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
             <div>
               <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
                 {t('chat.suggested')}
@@ -316,7 +318,7 @@ export function ChatWidget({ isOpenExternal, onCloseExternal }) {
                   <button
                     key={i}
                     onClick={() => handleSendMessage(prompt)}
-                    className="whitespace-nowrap px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-medium transition-colors"
+                    className="whitespace-nowrap px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-medium transition-colors"
                   >
                     {prompt}
                   </button>
@@ -335,9 +337,9 @@ export function ChatWidget({ isOpenExternal, onCloseExternal }) {
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold transition-colors flex items-center justify-center gap-1.5"
+              className="w-full px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px] font-semibold transition-colors flex items-center justify-center gap-1.5"
             >
-              <MessageCircle className="w-3.5 h-3.5 text-emerald-700" />
+              <MessageCircle className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
               <span>{t('sections.contact.whatsappChatBar')}</span>
             </a>
           </div>
@@ -348,20 +350,20 @@ export function ChatWidget({ isOpenExternal, onCloseExternal }) {
               e.preventDefault();
               handleSendMessage();
             }}
-            className="p-2.5 bg-white border-t border-slate-200 rounded-b-xl flex items-center gap-2"
+            className="p-2.5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 rounded-b-xl flex items-center gap-2"
           >
             <input
               type="text"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               placeholder={activeChannel === 'worker' ? t('chat.placeholderWorker', { name: assignedWorker.name }) : t('chat.placeholderBot')}
-              className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-700"
+              className="flex-1 px-3 py-2 text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-700 dark:focus:ring-slate-400"
             />
             <button
               type="submit"
               disabled={!inputText.trim()}
               aria-label="Send message"
-              className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white font-semibold text-xs transition-colors flex items-center gap-1"
+              className="px-3.5 py-2 rounded-lg bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white disabled:opacity-40 text-white dark:text-slate-900 font-semibold text-xs transition-colors flex items-center gap-1"
             >
               <Send className="w-3.5 h-3.5" />
             </button>
