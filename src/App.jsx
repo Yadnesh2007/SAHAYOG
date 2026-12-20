@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AppStateProvider, useAppState } from './context/AppStateContext';
-import { LanguageProvider } from './context/LanguageContext';
+import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { Navbar } from './components/Navbar';
 import { NotificationToast } from './components/NotificationToast';
 import { DemoGuidePanel } from './components/DemoGuidePanel';
@@ -17,6 +17,7 @@ import { LoginPage } from './pages/LoginPage';
 
 function MainLayout() {
   const { activeRole, setActiveRole } = useAppState();
+  const { t } = useLanguage();
   const [currentView, setCurrentView] = useState('landing');
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -38,8 +39,12 @@ function MainLayout() {
     }
   };
 
-  const handleApplyVoiceIntent = (intent) => {
-    setVoiceIntentForBook(intent);
+  const handleApplyVoiceIntent = (intent, options = {}) => {
+    setVoiceIntentForBook({
+      ...intent,
+      autoMatch: Boolean(options.autoMatch),
+      _appliedAt: Date.now(),
+    });
     setCurrentView('book');
   };
 
@@ -71,6 +76,7 @@ function MainLayout() {
             onSelectService={handleSelectServiceFromLanding}
             onOpenVoiceModal={() => setIsVoiceModalOpen(true)}
             onNavigate={handleNavigate}
+            onOpenChat={() => setIsChatOpen(true)}
           />
         )}
 
@@ -112,11 +118,11 @@ function MainLayout() {
       <footer className="bg-white border-t border-slate-200/90 py-6 text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-800">Sahayog (सहयोग)</span>
-            <span>• Cooperative Platform for Household & Community Services</span>
+            <span className="font-bold text-slate-800">{t('appName')} ({t('appNativeTag')})</span>
+            <span>{t('footer.tagline')}</span>
           </div>
           <p className="text-slate-400">
-            Pimpri-Chinchwad Smart City Zone • Non-Profit Cooperative Governance
+            {t('footer.zone')}
           </p>
         </div>
       </footer>

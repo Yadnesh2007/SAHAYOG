@@ -1,11 +1,16 @@
 import React, { useState } from 'react';
 import { CheckCircle2, ShieldCheck, MapPin, Clock, Wrench, FileText, X } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 export function WorkVerificationModal({ isOpen, onClose, booking, onVerifyAndRate }) {
   const [sliderPosition, setSliderPosition] = useState(50);
   const [isCustomerApproved, setIsCustomerApproved] = useState(false);
+  const { t, getServiceNameByRaw, getNeighborhoodLabel } = useLanguage();
 
   if (!isOpen || !booking) return null;
+
+  const localizedService = getServiceNameByRaw(booking.serviceName);
+  const localizedArea = getNeighborhoodLabel('Pimpri', 'Pimpri Colony');
 
   const proof = booking.proof || {
     beforeImageUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=600&auto=format&fit=crop&q=80',
@@ -35,9 +40,9 @@ export function WorkVerificationModal({ isOpen, onClose, booking, onVerifyAndRat
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Work Proof & Verification</h3>
+              <h3 className="text-base font-bold text-slate-900">{t('verify.title')}</h3>
               <p className="text-[11px] text-slate-500">
-                Cooperative Quality Audit • {booking.serviceName} ({booking.id})
+                {t('verify.subtitle', { service: localizedService, id: booking.id })}
               </p>
             </div>
           </div>
@@ -49,9 +54,9 @@ export function WorkVerificationModal({ isOpen, onClose, booking, onVerifyAndRat
         {/* Split Comparison Slider */}
         <div className="my-4">
           <div className="flex items-center justify-between mb-1.5 text-xs font-medium text-slate-600">
-            <span className="text-slate-700 font-semibold">Before (Pre-repair)</span>
-            <span className="text-slate-400 text-[11px]">Slide center handle to inspect</span>
-            <span className="text-emerald-800 font-semibold">After (Completed)</span>
+            <span className="text-slate-700 font-semibold">{t('verify.beforeLabel')}</span>
+            <span className="text-slate-400 text-[11px]">{t('verify.slideHint')}</span>
+            <span className="text-emerald-800 font-semibold">{t('verify.afterLabel')}</span>
           </div>
 
           <div
@@ -94,10 +99,10 @@ export function WorkVerificationModal({ isOpen, onClose, booking, onVerifyAndRat
 
             {/* Labels */}
             <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/60 text-white text-[10px] font-medium">
-              Before
+              {t('verify.beforeChip')}
             </span>
             <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-medium">
-              After Repair
+              {t('verify.afterChip')}
             </span>
           </div>
         </div>
@@ -105,19 +110,19 @@ export function WorkVerificationModal({ isOpen, onClose, booking, onVerifyAndRat
         {/* Audit Details */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4 text-xs">
           <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-            <span className="text-slate-400 text-[10px] block font-semibold">Materials & Spares Used:</span>
+            <span className="text-slate-400 text-[10px] block font-semibold">{t('verify.materialsLabel')}</span>
             <p className="font-semibold text-slate-800 mt-0.5">{proof.materialsUsed || 'Standard repair consumables'}</p>
           </div>
 
           <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-            <span className="text-slate-400 text-[10px] block font-semibold">Timestamp & Geostamp:</span>
+            <span className="text-slate-400 text-[10px] block font-semibold">{t('verify.timestampLabel')}</span>
             <p className="font-semibold text-slate-800 mt-0.5">
-              {new Date(proof.uploadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • Pimpri Colony
+              {new Date(proof.uploadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {localizedArea}
             </p>
           </div>
 
           <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 sm:col-span-2">
-            <span className="text-slate-400 text-[10px] block font-semibold">Technician Notes:</span>
+            <span className="text-slate-400 text-[10px] block font-semibold">{t('verify.notesLabel')}</span>
             <p className="font-medium text-slate-800 mt-0.5">{proof.workerNotes || 'All checks passed safely.'}</p>
           </div>
         </div>
@@ -132,7 +137,7 @@ export function WorkVerificationModal({ isOpen, onClose, booking, onVerifyAndRat
               className="mt-0.5 w-4 h-4 text-slate-900 rounded border-slate-300 focus:ring-slate-700"
             />
             <span className="text-xs text-slate-700 font-medium leading-normal">
-              I have inspected the repaired area and confirm that the work is completed satisfactorily according to cooperative service standards.
+              {t('verify.checkboxText')}
             </span>
           </label>
         </div>
@@ -140,14 +145,14 @@ export function WorkVerificationModal({ isOpen, onClose, booking, onVerifyAndRat
         {/* Footer Actions */}
         <div className="flex items-center justify-between pt-2 border-t border-slate-100">
           <span className="text-[11px] text-slate-400">
-            Cooperative warranty active for 30 days
+            {t('verify.warranty')}
           </span>
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
               className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-800"
             >
-              Close
+              {t('verify.close')}
             </button>
             <button
               disabled={!isCustomerApproved}
@@ -158,7 +163,7 @@ export function WorkVerificationModal({ isOpen, onClose, booking, onVerifyAndRat
               className="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed border border-emerald-700 shadow-xs flex items-center gap-1.5 transition-colors"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              Sign-off & Rate Technician
+              {t('verify.signOffBtn')}
             </button>
           </div>
         </div>

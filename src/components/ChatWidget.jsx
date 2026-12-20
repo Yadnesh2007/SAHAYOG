@@ -1,21 +1,60 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  MessageSquare, 
-  X, 
-  Send, 
-  CheckCheck, 
-  Bot, 
-  User, 
-  ShieldCheck, 
-  Sparkles,
-  Phone,
-  Paperclip,
-  Minimize2,
-  Maximize2
+import {
+  MessageSquare,
+  MessageCircle,
+  X,
+  Send,
+  Bot,
+  User,
 } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
+import { useLanguage } from '../context/LanguageContext';
+import { buildBookingSupportWhatsAppMessage, buildWhatsAppUrl } from '../utils/whatsapp';
 
-export function ChatWidget({ isOpenExternal, onCloseExternal, defaultRecipient }) {
+const detectWorkerReplyKey = (rawText) => {
+  const text = rawText.toLowerCase();
+  if (/switch|socket|part|16a|स्विच|स्वीच|सॉकेट|पुर्जे|सुटे/.test(text)) {
+    return 'chat.replies.workerSwitch';
+  }
+  if (/upi|pay|qr|payment|भुगतान|पेमेंट|पैसे|देऊ|यूपीआई|यूपीआय/.test(text)) {
+    return 'chat.replies.workerUpi';
+  }
+  if (/where|eta|time|arrive|arrival|reaching|कब|समय|कहाँ|पोहोच|वेळ|आगमन|पहुँच/.test(text)) {
+    return 'chat.replies.workerEta';
+  }
+  return 'chat.replies.workerDefault';
+};
+
+const detectBotReplyKey = (rawText) => {
+  const text = rawText.toLowerCase();
+  if (/proof|guarantee|warranty|photo|वारंटी|वॉरंटी|गारंटी|हमी|प्रमाण|पुरावा|फोटो|varanti/.test(text)) {
+    return 'chat.replies.botWarranty';
+  }
+  if (/split|bill|flatmate|roommate|share|बिल|बांट|वाट|फ्लॅटमेट|फ्लैटमेट/.test(text)) {
+    return 'chat.replies.botSplit';
+  }
+  if (/delay|late|backup|standby|cancel|failover|देर|देरी|उशीर|बैकअप|बॅकअप|रद्द|ushir|deri/.test(text)) {
+    return 'chat.replies.botDelay';
+  }
+  if (/emergency|urgent|power|water|आपात|आपत्कालीन|तातडी|बिजली|वीज|पाणी|पानी/.test(text)) {
+    return 'chat.replies.botEmergency';
+  }
+  if (/price|rate|fee|commission|cost|charge|दर|शुल्क|कमीशन|कमिशन|खर्च|मूल्य|किंमत/.test(text)) {
+    return 'chat.replies.botPricing';
+  }
+  if (/service|book|electric|plumb|clean|ac|cook|garden|सेवा|बुक|इलेक्ट्रिक|प्लंब|स्वच्छ|सफाई|एसी/.test(text)) {
+    return 'chat.replies.botServices';
+  }
+  if (/contact|phone|email|address|office|helpline|संपर्क|फोन|ईमेल|पत्ता|पता|कार्यालय|हेल्पलाइन/.test(text)) {
+    return 'chat.replies.botContact';
+  }
+  if (/about|sahayog|coop|mission|pcmc|सहयोग|सहकारी|परिचय|मिशन|माहिती|जानकारी/.test(text)) {
+    return 'chat.replies.botAbout';
+  }
+  return 'chat.replies.botDefault';
+};
+
+export function ChatWidget({ isOpenExternal, onCloseExternal }) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeChannel, setActiveChannel] = useState('worker'); // 'worker' | 'bot'
   const [inputText, setInputText] = useState('');
@@ -23,6 +62,7 @@ export function ChatWidget({ isOpenExternal, onCloseExternal, defaultRecipient }
   const [unreadCount, setUnreadCount] = useState(1);
 
   const { bookings, currentUser } = useAppState();
+  const { t, currentLang, getServiceNameByRaw } = useLanguage();
   const messagesEndRef = useRef(null);
 
   // Sync external open state
@@ -35,45 +75,49 @@ export function ChatWidget({ isOpenExternal, onCloseExternal, defaultRecipient }
 
   // Active technician from latest booking
   const activeBooking = bookings[0];
-  const assignedWorker = activeBooking?.assignedWorkerId === 'w2' 
-    ? activeBooking.backupWorker 
+  const assignedWorker = activeBooking?.assignedWorkerId === 'w2'
+    ? activeBooking.backupWorker
     : activeBooking?.primaryWorker || { name: 'Rahul Kumar', rating: 4.85 };
 
-  // Chat message history
+  const localizedService = getServiceNameByRaw(activeBooking?.serviceName || 'Electrical Repair');
+
+  // Messages store either a translation key (`textKey`) for seeded/assistant replies
+  // or literal `text` for user-submitted input so language toggles update the helpdesk live.
   const [messages, setMessages] = useState([
     {
       id: 'm1',
       sender: 'worker',
-      senderName: assignedWorker.name,
-      text: `Namaste Krishna ji, I have confirmed your ${activeBooking?.serviceName || 'Electrical Repair'} request. I am en route from Nigdi with the diagnostic multimeter.`,
+      senderType: 'worker',
+      textKey: 'chat.seed.m1',
+      useServiceVar: true,
       time: '18:32',
-      channel: 'worker'
+      channel: 'worker',
     },
     {
       id: 'm2',
       sender: 'customer',
+      senderType: 'customer',
       senderName: 'Krishna Patel',
-      text: 'Thank you Rahul. Please call upon reaching Green Meadows Gate 2.',
+      textKey: 'chat.seed.m2',
       time: '18:34',
-      channel: 'worker'
+      channel: 'worker',
     },
     {
       id: 'm3',
       sender: 'worker',
-      senderName: assignedWorker.name,
-      text: 'Understood. Reaching in ~10 minutes. Also carrying extra 16A modular sockets.',
+      senderType: 'worker',
+      textKey: 'chat.seed.m3',
       time: '18:35',
-      channel: 'worker'
+      channel: 'worker',
     },
-    // Bot channel initial message
     {
       id: 'b1',
       sender: 'bot',
-      senderName: 'Sahayog Assistant',
-      text: 'Welcome to Sahayog Citizen Helpdesk. How can I assist you with technician dispatch, bill splitting, or work verification?',
+      senderType: 'bot',
+      textKey: 'chat.seed.b1',
       time: '18:30',
-      channel: 'bot'
-    }
+      channel: 'bot',
+    },
   ]);
 
   // Auto scroll to bottom
@@ -85,71 +129,62 @@ export function ChatWidget({ isOpenExternal, onCloseExternal, defaultRecipient }
     const text = textToSend || inputText;
     if (!text.trim()) return;
 
+    const channel = activeChannel;
+    const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
     const newMsg = {
       id: `m-${Date.now()}`,
       sender: 'customer',
+      senderType: 'customer',
       senderName: currentUser?.name || 'Citizen',
       text: text.trim(),
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      channel: activeChannel
+      time: timestamp,
+      channel,
     };
 
-    setMessages(prev => [...prev, newMsg]);
+    setMessages((prev) => [...prev, newMsg]);
     setInputText('');
 
-    // Simulate response
     setIsTyping(true);
     setTimeout(() => {
-      let replyText = '';
-      if (activeChannel === 'worker') {
-        if (text.toLowerCase().includes('switch') || text.toLowerCase().includes('part')) {
-          replyText = `Yes, I am carrying ISI-certified Schneider 16A modular sockets and heavy copper cables. Price is MRP ₹180 with standard bill.`;
-        } else if (text.toLowerCase().includes('upi') || text.toLowerCase().includes('pay')) {
-          replyText = `Yes Krishna ji, you can scan my direct Sahayog UPI QR on-site via PhonePe, Google Pay, or Paytm. Zero extra fee.`;
-        } else if (text.toLowerCase().includes('where') || text.toLowerCase().includes('eta')) {
-          replyText = `Just crossed Pimpri flyover, approximately 4 minutes away from your society.`;
-        } else {
-          replyText = `Received your message. Proceeding according to cooperative safety guidelines.`;
-        }
-      } else {
-        // Bot replies
-        if (text.toLowerCase().includes('split') || text.toLowerCase().includes('bill')) {
-          replyText = `You can split any completed service bill with flatmates directly in your Citizen Portal using the "Split Bill" button. Each member gets a custom UPI payment link.`;
-        } else if (text.toLowerCase().includes('proof') || text.toLowerCase().includes('guarantee')) {
-          replyText = `All Sahayog repairs mandate photographic Before/After logging and include a 30-day cooperative warranty protected by the PCMC council.`;
-        } else {
-          replyText = `Your inquiry has been logged in the cooperative citizen assistance ledger. Feel free to ask about warranties, emergency dispatch, or rates.`;
-        }
-      }
+      const replyKey = channel === 'worker'
+        ? detectWorkerReplyKey(text)
+        : detectBotReplyKey(text);
 
-      setMessages(prev => [
+      setMessages((prev) => [
         ...prev,
         {
           id: `reply-${Date.now()}`,
-          sender: activeChannel === 'worker' ? 'worker' : 'bot',
-          senderName: activeChannel === 'worker' ? assignedWorker.name : 'Sahayog Assistant',
-          text: replyText,
+          sender: channel === 'worker' ? 'worker' : 'bot',
+          senderType: channel === 'worker' ? 'worker' : 'bot',
+          textKey: replyKey,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          channel: activeChannel
-        }
+          channel,
+        },
       ]);
       setIsTyping(false);
-    }, 1200);
+    }, 900);
   };
 
-  const QUICK_PROMPTS_WORKER = [
-    'Are you carrying the 16A modular switch?',
-    'What is your current estimated arrival time?',
-    'Can I settle payment directly via UPI QR?',
-  ];
+  const quickWorker = t('chat.quickWorker');
+  const quickBot = t('chat.quickBot');
+  const QUICK_PROMPTS_WORKER = Array.isArray(quickWorker) ? quickWorker : [];
+  const QUICK_PROMPTS_BOT = Array.isArray(quickBot) ? quickBot : [];
 
-  const QUICK_PROMPTS_BOT = [
-    'How does 30-day work warranty work?',
-    'How do I split this bill with my flatmates?',
-    'What if the technician is delayed?',
-  ];
+  const filteredMessages = messages.filter((m) => m.channel === activeChannel);
 
-  const filteredMessages = messages.filter(m => m.channel === activeChannel);
+  const resolveSenderName = (msg) => {
+    if (msg.senderType === 'worker') return assignedWorker.name;
+    if (msg.senderType === 'bot') return t('chat.botSenderName');
+    return msg.senderName || currentUser?.name || 'Citizen';
+  };
+
+  const resolveMessageText = (msg) => {
+    if (msg.textKey) {
+      return t(msg.textKey, msg.useServiceVar ? { service: localizedService } : undefined);
+    }
+    return msg.text;
+  };
 
   return (
     <>
@@ -161,7 +196,7 @@ export function ChatWidget({ isOpenExternal, onCloseExternal, defaultRecipient }
             setUnreadCount(0);
           }}
           className="fixed bottom-5 right-5 z-40 px-4 py-3 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs shadow-lg border border-slate-700 flex items-center gap-2.5 transition-all transform hover:scale-105 active:scale-95"
-          title="Open Support & Technician Chat"
+          title={t('chat.launcher')}
         >
           <div className="relative">
             <MessageSquare className="w-4 h-4 text-slate-200" />
@@ -171,7 +206,7 @@ export function ChatWidget({ isOpenExternal, onCloseExternal, defaultRecipient }
               </span>
             )}
           </div>
-          <span>Direct Chat & Support</span>
+          <span>{t('chat.launcher')}</span>
         </button>
       )}
 
@@ -187,12 +222,12 @@ export function ChatWidget({ isOpenExternal, onCloseExternal, defaultRecipient }
               <div>
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-bold">
-                    {activeChannel === 'worker' ? assignedWorker.name : 'Sahayog Support Bot'}
+                    {activeChannel === 'worker' ? assignedWorker.name : t('chat.botTitle')}
                   </span>
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 </div>
                 <p className="text-[10px] text-slate-400">
-                  {activeChannel === 'worker' ? 'Assigned Field Technician' : 'Automated 24/7 Assistance'}
+                  {activeChannel === 'worker' ? t('chat.workerRole') : `${t('chat.botRole')} · ${t('chat.langHint')}`}
                 </p>
               </div>
             </div>
@@ -203,6 +238,7 @@ export function ChatWidget({ isOpenExternal, onCloseExternal, defaultRecipient }
                   setIsOpen(false);
                   if (onCloseExternal) onCloseExternal();
                 }}
+                aria-label="Close chat"
                 className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800"
               >
                 <X className="w-4 h-4" />
@@ -220,7 +256,7 @@ export function ChatWidget({ isOpenExternal, onCloseExternal, defaultRecipient }
                   : 'border-transparent text-slate-500 hover:text-slate-700'
               }`}
             >
-              💬 Technician Chat
+              {t('chat.tabWorker')}
             </button>
             <button
               onClick={() => setActiveChannel('bot')}
@@ -230,7 +266,7 @@ export function ChatWidget({ isOpenExternal, onCloseExternal, defaultRecipient }
                   : 'border-transparent text-slate-500 hover:text-slate-700'
               }`}
             >
-              🤖 Sahayog Helpdesk
+              {t('chat.tabBot')}
             </button>
           </div>
 
@@ -244,7 +280,7 @@ export function ChatWidget({ isOpenExternal, onCloseExternal, defaultRecipient }
                   className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                 >
                   <span className="text-[10px] text-slate-400 mb-0.5 px-1">
-                    {msg.senderName} • {msg.time}
+                    {resolveSenderName(msg)} • {msg.time}
                   </span>
                   <div
                     className={`max-w-[82%] px-3 py-2 rounded-lg leading-relaxed shadow-2xs ${
@@ -253,7 +289,7 @@ export function ChatWidget({ isOpenExternal, onCloseExternal, defaultRecipient }
                         : 'bg-white border border-slate-200 text-slate-800 rounded-bl-none'
                     }`}
                   >
-                    {msg.text}
+                    {resolveMessageText(msg)}
                   </div>
                 </div>
               );
@@ -265,7 +301,7 @@ export function ChatWidget({ isOpenExternal, onCloseExternal, defaultRecipient }
                 <span className="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce delay-150" />
                 <span className="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce delay-300" />
                 <span className="ml-1">
-                  {activeChannel === 'worker' ? `${assignedWorker.name} is typing...` : 'Assistant searching cooperative records...'}
+                  {activeChannel === 'worker' ? t('chat.typingWorker', { name: assignedWorker.name }) : t('chat.typingBot')}
                 </span>
               </div>
             )}
@@ -273,22 +309,41 @@ export function ChatWidget({ isOpenExternal, onCloseExternal, defaultRecipient }
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Quick Query Chips */}
-          <div className="px-3 py-2 bg-white border-t border-slate-200/80">
-            <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
-              Suggested queries:
-            </span>
-            <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-              {(activeChannel === 'worker' ? QUICK_PROMPTS_WORKER : QUICK_PROMPTS_BOT).map((prompt, i) => (
-                <button
-                  key={i}
-                  onClick={() => handleSendMessage(prompt)}
-                  className="whitespace-nowrap px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-medium transition-colors"
-                >
-                  {prompt}
-                </button>
-              ))}
+          {/* Quick Query Chips & WhatsApp Escalation */}
+          <div className="px-3 py-2 bg-white border-t border-slate-200/80 space-y-2">
+            <div>
+              <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                {t('chat.suggested')}
+              </span>
+              <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+                {(activeChannel === 'worker' ? QUICK_PROMPTS_WORKER : QUICK_PROMPTS_BOT).map((prompt, i) => (
+                  <button
+                    key={i}
+                    onClick={() => handleSendMessage(prompt)}
+                    className="whitespace-nowrap px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-medium transition-colors"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
             </div>
+
+            <a
+              href={buildWhatsAppUrl(
+                buildBookingSupportWhatsAppMessage({
+                  bookingId: activeBooking?.id,
+                  serviceName: localizedService,
+                  workerName: assignedWorker.name,
+                  lang: currentLang,
+                })
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold transition-colors flex items-center justify-center gap-1.5"
+            >
+              <MessageCircle className="w-3.5 h-3.5 text-emerald-700" />
+              <span>{t('sections.contact.whatsappChatBar')}</span>
+            </a>
           </div>
 
           {/* Input Form */}
@@ -303,12 +358,13 @@ export function ChatWidget({ isOpenExternal, onCloseExternal, defaultRecipient }
               type="text"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
-              placeholder={activeChannel === 'worker' ? `Message ${assignedWorker.name}...` : "Ask Sahayog assistant..."}
+              placeholder={activeChannel === 'worker' ? t('chat.placeholderWorker', { name: assignedWorker.name }) : t('chat.placeholderBot')}
               className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-700"
             />
             <button
               type="submit"
               disabled={!inputText.trim()}
+              aria-label="Send message"
               className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white font-semibold text-xs transition-colors flex items-center gap-1"
             >
               <Send className="w-3.5 h-3.5" />

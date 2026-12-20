@@ -16,9 +16,11 @@ import {
   CornerDownLeft
 } from 'lucide-react';
 import { SERVICES_CATALOG } from '../data/servicesData';
+import { useLanguage } from '../context/LanguageContext';
 
 export function CommandPalette({ isOpen, onClose, onSelectService, onNavigate, onOpenVoice, onOpenChat }) {
   const [query, setQuery] = useState('');
+  const { t, getServiceText } = useLanguage();
 
   // Keyboard shortcut listener (Cmd+K / Ctrl+K / Escape)
   useEffect(() => {
@@ -38,38 +40,44 @@ export function CommandPalette({ isOpen, onClose, onSelectService, onNavigate, o
 
   if (!isOpen) return null;
 
-  const filteredServices = SERVICES_CATALOG.filter(s =>
-    s.name.toLowerCase().includes(query.toLowerCase()) ||
-    s.category.toLowerCase().includes(query.toLowerCase()) ||
-    s.description.toLowerCase().includes(query.toLowerCase())
-  );
+  const normalizedQuery = query.toLowerCase();
+  const filteredServices = SERVICES_CATALOG
+    .map((service) => getServiceText(service))
+    .filter((s) =>
+      s.name.toLowerCase().includes(normalizedQuery) ||
+      s.category.toLowerCase().includes(normalizedQuery) ||
+      s.description.toLowerCase().includes(normalizedQuery) ||
+      s.localizedName.toLowerCase().includes(normalizedQuery) ||
+      s.localizedCategory.toLowerCase().includes(normalizedQuery) ||
+      s.localizedDescription.toLowerCase().includes(normalizedQuery)
+    );
 
   const ACTIONS = [
     {
       id: 'voice',
-      label: 'Multilingual Voice Booking',
-      desc: 'Speak in Marathi, Hindi, or English',
+      label: t('command.actions.voiceLabel'),
+      desc: t('command.actions.voiceDesc'),
       icon: Mic,
       action: () => { onClose(); onOpenVoice(); }
     },
     {
       id: 'emergency',
-      label: 'Emergency Rapid Dispatch',
-      desc: 'High priority matching for power/water failures',
+      label: t('command.actions.emergencyLabel'),
+      desc: t('command.actions.emergencyDesc'),
       icon: AlertTriangle,
       action: () => { onClose(); onNavigate('emergency'); }
     },
     {
       id: 'chat',
-      label: 'Open Support & Technician Chat',
-      desc: 'Message Rahul Kumar or 24/7 Sahayog bot',
+      label: t('command.actions.chatLabel'),
+      desc: t('command.actions.chatDesc'),
       icon: MessageSquare,
       action: () => { onClose(); onOpenChat(); }
     },
     {
       id: 'admin',
-      label: 'Cooperative Council Analytics',
-      desc: 'View technician workload balancer & live dispatch grid',
+      label: t('command.actions.adminLabel'),
+      desc: t('command.actions.adminDesc'),
       icon: BarChart3,
       action: () => { onClose(); onNavigate('admin'); }
     }
@@ -89,7 +97,7 @@ export function CommandPalette({ isOpen, onClose, onSelectService, onNavigate, o
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Type a service, action, or command (e.g. 'Electrician', 'Voice', 'Plumber')..."
+            placeholder={t('command.placeholder')}
             className="w-full text-xs sm:text-sm bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 font-medium"
           />
           <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 border border-slate-300">
@@ -109,7 +117,7 @@ export function CommandPalette({ isOpen, onClose, onSelectService, onNavigate, o
           {!query && (
             <div>
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 block mb-1">
-                Quick Shortcuts:
+                {t('command.shortcuts')}
               </span>
               <div className="space-y-1">
                 {ACTIONS.map(act => {
@@ -140,12 +148,12 @@ export function CommandPalette({ isOpen, onClose, onSelectService, onNavigate, o
           {/* Service Categories */}
           <div>
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 block mb-1">
-              {query ? 'Matching Services:' : 'Popular Services in Pimpri-Chinchwad:'}
+              {query ? t('command.matchingServices') : t('command.popularServices')}
             </span>
             <div className="space-y-1">
               {filteredServices.length === 0 ? (
                 <div className="p-4 text-center text-slate-400 text-xs">
-                  No services matching "{query}". Try "Electrical", "Plumbing", or "Cleaning".
+                  {t('command.noResults', { query })}
                 </div>
               ) : (
                 filteredServices.map(service => (
@@ -168,12 +176,12 @@ export function CommandPalette({ isOpen, onClose, onSelectService, onNavigate, o
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-slate-900">{service.name}</span>
+                          <span className="font-semibold text-slate-900">{service.localizedName}</span>
                           <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                            {service.category}
+                            {service.localizedCategory}
                           </span>
                         </div>
-                        <span className="text-[11px] text-slate-500 line-clamp-1">{service.description}</span>
+                        <span className="text-[11px] text-slate-500 line-clamp-1">{service.localizedDescription}</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -190,11 +198,11 @@ export function CommandPalette({ isOpen, onClose, onSelectService, onNavigate, o
         {/* Footer info */}
         <div className="px-3.5 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
           <div className="flex items-center gap-2">
-            <span>Press <kbd className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300 text-[10px]">↑</kbd> <kbd className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300 text-[10px]">↓</kbd> to navigate</span>
+            <span><kbd className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300 text-[10px]">↑</kbd> <kbd className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300 text-[10px]">↓</kbd> {t('command.navHint')}</span>
             <span>•</span>
-            <span><kbd className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300 text-[10px]">↵</kbd> to select</span>
+            <span><kbd className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300 text-[10px]">↵</kbd> {t('command.selectHint')}</span>
           </div>
-          <span className="font-semibold text-slate-700">Sahayog Quick Command</span>
+          <span className="font-semibold text-slate-700">{t('command.footerBrand')}</span>
         </div>
       </div>
     </div>

@@ -24,13 +24,13 @@ export function Navbar({
   onOpenCommandPalette 
 }) {
   const { activeRole, setActiveRole, resetDemoData } = useAppState();
-  const { currentLang, setCurrentLang } = useLanguage();
+  const { currentLang, setCurrentLang, t } = useLanguage();
 
   const ROLES = [
-    { id: 'CUSTOMER', label: 'Citizen (Krishna)', roleTag: 'Customer' },
-    { id: 'WORKER_RAHUL', label: 'Technician (Rahul)', roleTag: 'Primary' },
-    { id: 'WORKER_AMIT', label: 'Technician (Amit)', roleTag: 'Backup' },
-    { id: 'ADMIN', label: 'PCMC Council', roleTag: 'Admin' },
+    { id: 'CUSTOMER', label: t('nav.roleCustomer') },
+    { id: 'WORKER_RAHUL', label: t('nav.roleRahul') },
+    { id: 'WORKER_AMIT', label: t('nav.roleAmit') },
+    { id: 'ADMIN', label: t('nav.roleAdmin') },
   ];
 
   return (
@@ -40,16 +40,16 @@ export function Navbar({
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-800 text-slate-200 border border-slate-700">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            PCMC Cooperative Model
+            {t('nav.badge')}
           </span>
           <span className="text-slate-400 text-[11px] hidden sm:inline">
-            Zero-Commission Certified Technician Collective • Pimpri-Chinchwad Smart City Zone
+            {t('nav.bannerText')}
           </span>
         </div>
 
         {/* Global Persona Selector */}
         <div className="flex items-center gap-1.5">
-          <span className="text-slate-400 text-[11px] mr-0.5 hidden md:inline">Viewing As:</span>
+          <span className="text-slate-400 text-[11px] mr-0.5 hidden md:inline">{t('nav.viewingAs')}</span>
           <div className="inline-flex rounded-lg bg-slate-800/90 p-0.5 border border-slate-700">
             {ROLES.map((r) => (
               <button
@@ -86,14 +86,14 @@ export function Navbar({
           <div>
             <div className="flex items-center gap-1.5">
               <span className="font-extrabold text-lg tracking-tight text-slate-900 font-heading">
-                Sahayog
+                {t('appName')}
               </span>
               <span className="text-[10px] px-1.5 py-0.2 rounded font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                सहयोग
+                {t('appNativeTag')}
               </span>
             </div>
             <p className="text-[10px] text-slate-500 font-normal leading-none hidden sm:block">
-              Cooperative Gig Services Network
+              {t('tagline')}
             </p>
           </div>
         </div>
@@ -102,10 +102,10 @@ export function Navbar({
         <button
           onClick={onOpenCommandPalette}
           className="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-500 hover:text-slate-800 text-xs font-medium transition-colors max-w-xs w-full"
-          title="Press Cmd+K or click to search services & actions"
+          title={t('nav.searchTitle')}
         >
           <Search className="w-3.5 h-3.5 text-slate-400" />
-          <span className="flex-1 text-left text-slate-500 text-xs">Search services, workers, actions...</span>
+          <span className="flex-1 text-left text-slate-500 text-xs">{t('nav.searchPlaceholder')}</span>
           <div className="flex items-center gap-0.5 text-[10px] font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200 text-slate-500">
             <span>⌘K</span>
           </div>
@@ -120,7 +120,7 @@ export function Navbar({
             }`}
           >
             <Home className="w-3.5 h-3.5" />
-            <span>Overview</span>
+            <span>{t('nav.overview')}</span>
           </button>
 
           <button
@@ -133,7 +133,7 @@ export function Navbar({
             }`}
           >
             <Users className="w-3.5 h-3.5" />
-            <span>Citizen Hub</span>
+            <span>{t('nav.citizenHub')}</span>
           </button>
 
           <button
@@ -148,7 +148,7 @@ export function Navbar({
             }`}
           >
             <Wrench className="w-3.5 h-3.5" />
-            <span>Technician Hub</span>
+            <span>{t('nav.technicianHub')}</span>
           </button>
 
           <button
@@ -161,7 +161,7 @@ export function Navbar({
             }`}
           >
             <BarChart3 className="w-3.5 h-3.5" />
-            <span>Council</span>
+            <span>{t('nav.council')}</span>
           </button>
         </nav>
 
@@ -171,20 +171,20 @@ export function Navbar({
           <button
             onClick={onOpenChat}
             className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-300 shadow-2xs flex items-center gap-1.5 transition-colors"
-            title="Direct Technician & Support Chat"
+            title={t('nav.support')}
           >
             <MessageSquare className="w-3.5 h-3.5 text-slate-600" />
-            <span className="hidden sm:inline">Support</span>
+            <span className="hidden sm:inline">{t('nav.support')}</span>
           </button>
 
           {/* Voice Booking Button */}
           <button
             onClick={onOpenVoiceModal}
             className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs border border-slate-900 flex items-center gap-1.5 transition-colors active:scale-[0.98]"
-            title="Book via Voice (English, Hindi, Marathi)"
+            title={t('nav.voiceRequest')}
           >
             <Mic className="w-3.5 h-3.5 text-slate-300" />
-            <span className="hidden sm:inline">Voice Request</span>
+            <span className="hidden sm:inline">{t('nav.voiceRequest')}</span>
           </button>
 
           {/* Sign In Link */}
@@ -195,10 +195,10 @@ export function Navbar({
                 ? 'bg-slate-800 text-white border-slate-800 shadow-xs'
                 : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300 shadow-2xs'
             }`}
-            title="Citizen & Technician Sign In / Register"
+            title={t('nav.signIn')}
           >
             <LogIn className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Sign In</span>
+            <span className="hidden md:inline">{t('nav.signIn')}</span>
           </button>
 
           {/* Language Selector */}
@@ -207,6 +207,7 @@ export function Navbar({
             <select
               value={currentLang}
               onChange={(e) => setCurrentLang(e.target.value)}
+              aria-label="Language Selector"
               className="bg-transparent border-none text-slate-800 font-medium focus:outline-none cursor-pointer text-xs py-0.5"
             >
               <option value="en">EN</option>
@@ -219,7 +220,7 @@ export function Navbar({
           <button
             onClick={resetDemoData}
             className="p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors"
-            title="Reset Simulation State"
+            title={t('nav.resetTooltip')}
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>

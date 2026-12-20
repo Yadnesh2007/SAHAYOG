@@ -13,11 +13,15 @@ import {
   Filter
 } from 'lucide-react';
 
+import { useLanguage } from '../context/LanguageContext';
+
 export function WorkerEarningsLedger({ worker, workers = [] }) {
   const [selectedPeriod, setSelectedPeriod] = useState('week'); // 'week' | 'month'
   const [activeWorkerId, setActiveWorkerId] = useState(worker?.id || 'w1');
+  const { t, getServiceNameByRaw } = useLanguage();
 
   const currentWorker = workers.find(w => w.id === activeWorkerId) || worker;
+  const localizedDays = Array.isArray(t('ledger.days')) ? t('ledger.days') : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   // Weekly data
   const WEEKLY_DATA = [
@@ -111,18 +115,18 @@ export function WorkerEarningsLedger({ worker, workers = [] }) {
           <div className="flex items-center gap-2">
             <BarChart3 className="w-4 h-4 text-slate-700" />
             <h3 className="text-base font-bold text-slate-900 font-heading">
-              Technician Earnings & Settlement Ledger
+              {t('ledger.title')}
             </h3>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            100% direct citizen-to-technician settlement. Zero middleman commission.
+            {t('ledger.subtitle')}
           </p>
         </div>
 
         {/* Worker Selector */}
         {workers.length > 1 && (
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs">
-            <span className="text-slate-500 text-[11px] font-medium px-1">Technician:</span>
+            <span className="text-slate-500 text-[11px] font-medium px-1">{t('ledger.technicianLabel')}</span>
             {workers.map(w => (
               <button
                 key={w.id}
@@ -143,37 +147,37 @@ export function WorkerEarningsLedger({ worker, workers = [] }) {
       {/* Metrics Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200">
-          <span className="text-[11px] text-slate-500 font-medium">Weekly Net Earnings</span>
+          <span className="text-[11px] text-slate-500 font-medium">{t('ledger.weeklyNet')}</span>
           <div className="text-xl font-bold text-slate-900 mt-0.5">
             ₹{totalWeekly.toLocaleString()}
           </div>
           <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-0.5 mt-0.5">
-            <ArrowUpRight className="w-3 h-3" /> +18% vs last week
+            <ArrowUpRight className="w-3 h-3" /> {t('ledger.vsLastWeek')}
           </span>
         </div>
 
         <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200">
-          <span className="text-[11px] text-slate-500 font-medium">Platform Brokerage</span>
+          <span className="text-[11px] text-slate-500 font-medium">{t('ledger.brokerage')}</span>
           <div className="text-xl font-bold text-emerald-700 mt-0.5">
             ₹0.00
           </div>
-          <span className="text-[10px] text-slate-500">Cooperative non-profit</span>
+          <span className="text-[10px] text-slate-500">{t('ledger.nonProfit')}</span>
         </div>
 
         <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200">
-          <span className="text-[11px] text-slate-500 font-medium">Average Job Payout</span>
+          <span className="text-[11px] text-slate-500 font-medium">{t('ledger.avgPayout')}</span>
           <div className="text-xl font-bold text-slate-900 mt-0.5">
             ₹485
           </div>
-          <span className="text-[10px] text-slate-500">Based on 32 dispatches</span>
+          <span className="text-[10px] text-slate-500">{t('ledger.basedOn')}</span>
         </div>
 
         <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200">
-          <span className="text-[11px] text-slate-500 font-medium">Standby Readiness Credits</span>
+          <span className="text-[11px] text-slate-500 font-medium">{t('ledger.standbyCredits')}</span>
           <div className="text-xl font-bold text-slate-900 mt-0.5">
             ₹650
           </div>
-          <span className="text-[10px] text-slate-500">Backup availability pay</span>
+          <span className="text-[10px] text-slate-500">{t('ledger.backupPay')}</span>
         </div>
       </div>
 
@@ -182,15 +186,15 @@ export function WorkerEarningsLedger({ worker, workers = [] }) {
         <div className="flex items-center justify-between">
           <div>
             <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
-              Daily Earnings Distribution (Past 7 Days)
+              {t('ledger.dailyTitle')}
             </h4>
             <p className="text-[11px] text-slate-500">
-              Hover over bars to inspect daily completed jobs and earnings.
+              {t('ledger.dailySub')}
             </p>
           </div>
 
           <span className="text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
-            Total: ₹{totalWeekly}
+            {t('ledger.total', { amount: totalWeekly })}
           </span>
         </div>
 
@@ -205,7 +209,7 @@ export function WorkerEarningsLedger({ worker, workers = [] }) {
                 <div key={idx} className="flex-1 flex flex-col items-center gap-1.5 group relative">
                   {/* Tooltip on hover */}
                   <div className="absolute -top-9 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none bg-slate-900 text-white text-[10px] font-semibold py-1 px-2 rounded shadow-md whitespace-nowrap z-10">
-                    ₹{item.amount} ({item.jobs} jobs)
+                    ₹{item.amount} ({t('ledger.jobsShort', { count: item.jobs })})
                   </div>
 
                   {/* Bar Value */}
@@ -229,7 +233,7 @@ export function WorkerEarningsLedger({ worker, workers = [] }) {
                   <span className={`text-[11px] font-semibold ${
                     isToday ? 'text-slate-900 font-bold underline' : 'text-slate-500'
                   }`}>
-                    {item.day}
+                    {localizedDays[idx] || item.day}
                   </span>
                 </div>
               );
@@ -242,10 +246,10 @@ export function WorkerEarningsLedger({ worker, workers = [] }) {
       <div className="space-y-3 pt-2">
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
-            Detailed Payout History
+            {t('ledger.historyTitle')}
           </h4>
           <span className="text-[11px] text-slate-500">
-            Showing latest 5 direct settlements
+            {t('ledger.historySub')}
           </span>
         </div>
 
@@ -253,12 +257,12 @@ export function WorkerEarningsLedger({ worker, workers = [] }) {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px] font-semibold">
               <tr>
-                <th className="py-2.5 px-3">Transaction / Date</th>
-                <th className="py-2.5 px-3">Citizen & Ward</th>
-                <th className="py-2.5 px-3">Service Category</th>
-                <th className="py-2.5 px-3">Settlement Method</th>
-                <th className="py-2.5 px-3 text-right">Net Amount</th>
-                <th className="py-2.5 px-3 text-center">Status</th>
+                <th className="py-2.5 px-3">{t('ledger.thTxn')}</th>
+                <th className="py-2.5 px-3">{t('ledger.thCitizen')}</th>
+                <th className="py-2.5 px-3">{t('ledger.thService')}</th>
+                <th className="py-2.5 px-3">{t('ledger.thMethod')}</th>
+                <th className="py-2.5 px-3 text-right">{t('ledger.thAmount')}</th>
+                <th className="py-2.5 px-3 text-center">{t('ledger.thStatus')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -273,7 +277,7 @@ export function WorkerEarningsLedger({ worker, workers = [] }) {
                     <span className="text-[10px] text-slate-500">{txn.neighborhood}</span>
                   </td>
                   <td className="py-2.5 px-3 text-slate-700 font-medium">
-                    {txn.service}
+                    {getServiceNameByRaw(txn.service)}
                   </td>
                   <td className="py-2.5 px-3">
                     <span className="inline-flex items-center gap-1 text-[11px] text-slate-600">
@@ -287,7 +291,7 @@ export function WorkerEarningsLedger({ worker, workers = [] }) {
                   <td className="py-2.5 px-3 text-center">
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-800 border border-slate-200">
                       <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
-                      Cleared
+                      {t('ledger.cleared')}
                     </span>
                   </td>
                 </tr>

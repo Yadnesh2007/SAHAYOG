@@ -25,6 +25,7 @@ import {
   Wind
 } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
+import { useLanguage } from '../context/LanguageContext';
 import { StatusBadge } from '../components/StatusBadge';
 import { MaintenanceReminderCard } from '../components/MaintenanceReminderCard';
 import { WorkVerificationModal } from '../components/WorkVerificationModal';
@@ -41,6 +42,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
     rateService, 
     splitBookingBill 
   } = useAppState();
+  const { t, getServiceText, getServiceNameByRaw, getNeighborhoodLabel } = useLanguage();
 
   // Search & Filter state for high efficiency
   const [searchQuery, setSearchQuery] = useState('');
@@ -119,13 +121,13 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
             <div className="space-y-1 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded text-[11px] font-semibold bg-slate-800/90 text-slate-200 border border-slate-700 backdrop-blur-xs">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Ward 14 • Pimpri Colony Society Cluster • Citizen Portal</span>
+                <span>{t('customer.badge')}</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold font-heading text-white drop-shadow-xs">
-                Welcome back, {currentUser?.name || 'Krishna'}
+                {t('customer.welcome', { name: currentUser?.name || 'Krishna' })}
               </h1>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-normal">
-                Manage your household service dispatches, inspect verified before/after proof logs, and track cooperative technicians across your residential township.
+                {t('customer.heroDesc')}
               </p>
             </div>
 
@@ -134,7 +136,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                 onClick={() => onNavigateToBook('normal')}
                 className="px-4 py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs shadow-md transition-colors flex items-center gap-1.5"
               >
-                <span>+ New Service Request</span>
+                <span>{t('customer.newRequest')}</span>
                 <ArrowRight className="w-3.5 h-3.5 text-slate-900" />
               </button>
 
@@ -142,7 +144,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                 onClick={() => onNavigateToBook('emergency')}
                 className="px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white font-semibold text-xs border border-red-600 shadow-sm transition-colors flex items-center gap-1.5"
               >
-                <span>Emergency Dispatch</span>
+                <span>{t('customer.emergencyDispatch')}</span>
               </button>
 
               <button
@@ -150,7 +152,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                 className="px-3.5 py-2 rounded-lg bg-slate-800/90 hover:bg-slate-800 text-white font-semibold text-xs border border-slate-700 shadow-sm transition-colors flex items-center gap-1.5 backdrop-blur-xs"
               >
                 <MessageSquare className="w-3.5 h-3.5 text-slate-300" />
-                <span>Direct Support</span>
+                <span>{t('customer.directSupport')}</span>
               </button>
             </div>
           </div>
@@ -158,27 +160,27 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
           {/* High-Efficiency Metric Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-slate-800 text-xs">
             <div className="p-3 bg-slate-900/80 rounded-lg border border-slate-700/80 backdrop-blur-xs">
-              <span className="text-[11px] text-slate-400 font-medium">Active Dispatches</span>
-              <div className="text-lg font-bold text-white mt-0.5">{activeCount} ongoing</div>
-              <span className="text-[10px] text-slate-400">Live technician tracking</span>
+              <span className="text-[11px] text-slate-400 font-medium">{t('customer.statActiveLabel')}</span>
+              <div className="text-lg font-bold text-white mt-0.5">{t('customer.statActiveVal', { count: activeCount })}</div>
+              <span className="text-[10px] text-slate-400">{t('customer.statActiveSub')}</span>
             </div>
 
             <div className="p-3 bg-slate-900/80 rounded-lg border border-slate-700/80 backdrop-blur-xs">
-              <span className="text-[11px] text-slate-400 font-medium">Standby Security Guarantee</span>
-              <div className="text-lg font-bold text-emerald-400 mt-0.5">Active (100%)</div>
-              <span className="text-[10px] text-slate-400">Zero cancellation risk</span>
+              <span className="text-[11px] text-slate-400 font-medium">{t('customer.statStandbyLabel')}</span>
+              <div className="text-lg font-bold text-emerald-400 mt-0.5">{t('customer.statStandbyVal')}</div>
+              <span className="text-[10px] text-slate-400">{t('customer.statStandbySub')}</span>
             </div>
 
             <div className="p-3 bg-slate-900/80 rounded-lg border border-slate-700/80 backdrop-blur-xs">
-              <span className="text-[11px] text-slate-400 font-medium">Cooperative Upkeep Status</span>
-              <div className="text-lg font-bold text-white mt-0.5">3 Protected</div>
-              <span className="text-[10px] text-slate-400">Scheduled maintenance</span>
+              <span className="text-[11px] text-slate-400 font-medium">{t('customer.statUpkeepLabel')}</span>
+              <div className="text-lg font-bold text-white mt-0.5">{t('customer.statUpkeepVal')}</div>
+              <span className="text-[10px] text-slate-400">{t('customer.statUpkeepSub')}</span>
             </div>
 
             <div className="p-3 bg-slate-900/80 rounded-lg border border-slate-700/80 backdrop-blur-xs">
-              <span className="text-[11px] text-slate-400 font-medium">Platform Brokerage</span>
-              <div className="text-lg font-bold text-white mt-0.5">₹0.00 (0%)</div>
-              <span className="text-[10px] text-slate-400">Direct-to-technician</span>
+              <span className="text-[11px] text-slate-400 font-medium">{t('customer.statBrokerageLabel')}</span>
+              <div className="text-lg font-bold text-white mt-0.5">{t('customer.statBrokerageVal')}</div>
+              <span className="text-[10px] text-slate-400">{t('customer.statBrokerageSub')}</span>
             </div>
           </div>
         </div>
@@ -188,36 +190,39 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-            Popular Service Categories
+            {t('customer.popularCategories')}
           </h2>
           <button 
             onClick={() => onNavigateToBook('normal')}
             className="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1"
           >
-            <span>Browse Full Catalog</span>
+            <span>{t('customer.browseAll')}</span>
             <ChevronRight className="w-3 h-3" />
           </button>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {SERVICES_CATALOG.map((s) => (
-            <button
-              key={s.id}
-              onClick={() => onSelectService(s)}
-              className="p-3.5 bg-white rounded-xl border border-slate-200/90 hover:border-slate-400 hover:shadow-xs transition-all text-left flex flex-col items-start group"
-            >
-              <div className="w-8 h-8 rounded-lg bg-slate-100 group-hover:bg-slate-900 group-hover:text-white border border-slate-200 flex items-center justify-center text-slate-700 mb-2 transition-colors">
-                {s.category === 'Electrical' && <Zap className="w-4 h-4" />}
-                {s.category === 'Plumbing' && <Wrench className="w-4 h-4" />}
-                {s.category === 'Cleaning' && <Sparkles className="w-4 h-4" />}
-                {s.category === 'Appliance Repair' && <Wind className="w-4 h-4" />}
-                {s.category === 'Gardening' && <ShieldCheck className="w-4 h-4" />}
-                {s.category === 'Cooking' && <Users className="w-4 h-4" />}
-              </div>
-              <span className="text-xs font-semibold text-slate-900 group-hover:text-slate-900 line-clamp-1">{s.name}</span>
-              <span className="text-[11px] text-slate-500 mt-0.5 font-mono">₹{s.basePrice} base</span>
-            </button>
-          ))}
+          {SERVICES_CATALOG.map((s) => {
+            const loc = getServiceText(s);
+            return (
+              <button
+                key={s.id}
+                onClick={() => onSelectService(s)}
+                className="p-3.5 bg-white rounded-xl border border-slate-200/90 hover:border-slate-400 hover:shadow-xs transition-all text-left flex flex-col items-start group"
+              >
+                <div className="w-8 h-8 rounded-lg bg-slate-100 group-hover:bg-slate-900 group-hover:text-white border border-slate-200 flex items-center justify-center text-slate-700 mb-2 transition-colors">
+                  {s.category === 'Electrical' && <Zap className="w-4 h-4" />}
+                  {s.category === 'Plumbing' && <Wrench className="w-4 h-4" />}
+                  {s.category === 'Cleaning' && <Sparkles className="w-4 h-4" />}
+                  {s.category === 'Appliance Repair' && <Wind className="w-4 h-4" />}
+                  {s.category === 'Gardening' && <ShieldCheck className="w-4 h-4" />}
+                  {s.category === 'Cooking' && <Users className="w-4 h-4" />}
+                </div>
+                <span className="text-xs font-semibold text-slate-900 group-hover:text-slate-900 line-clamp-1">{loc.localizedName}</span>
+                <span className="text-[11px] text-slate-500 mt-0.5 font-mono">₹{s.basePrice} {t('customer.base')}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -228,11 +233,11 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-slate-700" />
               <h2 className="text-base font-bold text-slate-900 font-heading">
-                Service Dispatches & Work History
+                {t('customer.historyTitle')}
               </h2>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Track lifecycle milestones, before/after proof logs, and flatmate bill splitting.
+              {t('customer.historySub')}
             </p>
           </div>
 
@@ -245,7 +250,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter by name or Ref ID..."
+                placeholder={t('customer.filterPlaceholder')}
                 className="pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-700 w-48 sm:w-56"
               />
             </div>
@@ -258,7 +263,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                   statusFilter === 'ALL' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                All ({bookings.length})
+                {t('customer.filterAll', { count: bookings.length })}
               </button>
               <button
                 onClick={() => setStatusFilter('ACTIVE')}
@@ -266,7 +271,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                   statusFilter === 'ACTIVE' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Active ({activeCount})
+                {t('customer.filterActive', { count: activeCount })}
               </button>
               <button
                 onClick={() => setStatusFilter('COMPLETED')}
@@ -274,7 +279,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                   statusFilter === 'COMPLETED' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Done ({completedCount})
+                {t('customer.filterDone', { count: completedCount })}
               </button>
               {emergencyCount > 0 && (
                 <button
@@ -283,7 +288,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                     statusFilter === 'EMERGENCY' ? 'bg-red-700 text-white shadow-2xs font-bold' : 'text-red-700 hover:bg-red-100'
                   }`}
                 >
-                  Emergency ({emergencyCount})
+                  {t('customer.filterEmergency', { count: emergencyCount })}
                 </button>
               )}
             </div>
@@ -293,7 +298,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
         {/* Filtered Bookings List */}
         {filteredBookings.length === 0 ? (
           <div className="p-8 rounded-xl bg-white border border-slate-200 text-center text-slate-500">
-            <p className="text-xs font-medium">No service records matching the selected filter criteria.</p>
+            <p className="text-xs font-medium">{t('customer.emptyRecords')}</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -319,21 +324,21 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-bold text-slate-900">{booking.serviceName}</h3>
+                        <h3 className="text-sm font-bold text-slate-900">{getServiceNameByRaw(booking.serviceName)}</h3>
                         <StatusBadge status={booking.status} isEmergency={isEmergency} />
                         {isReassigned && (
                           <span className="px-2 py-0.2 rounded text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
-                            Standby Failover Executed
+                            {t('customer.failoverBadge')}
                           </span>
                         )}
                       </div>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        Ref: <span className="font-mono font-semibold text-slate-700">{booking.id}</span> • {booking.bookingDate} at {booking.bookingTime}
+                        {t('customer.refLabel')} <span className="font-mono font-semibold text-slate-700">{booking.id}</span> • {booking.bookingDate} {t('customer.at')} {booking.bookingTime}
                       </p>
                     </div>
 
                     <div className="text-left sm:text-right">
-                      <span className="text-[11px] text-slate-400 block font-medium">Estimated Charge:</span>
+                      <span className="text-[11px] text-slate-400 block font-medium">{t('customer.estimatedCharge')}</span>
                       <span className="text-base font-bold text-slate-900 font-mono">₹{booking.estimatedPrice}</span>
                     </div>
                   </div>
@@ -341,12 +346,12 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                   {/* Problem & Address Info */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-lg border border-slate-200">
                     <div>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Citizen Reported Issue:</span>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">{t('customer.reportedIssue')}</span>
                       <p className="font-semibold text-slate-800 mt-0.5">{booking.problemDescription}</p>
                     </div>
                     <div>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Dispatch Location:</span>
-                      <p className="font-medium text-slate-800 mt-0.5">{booking.customerAddress} ({booking.neighborhood})</p>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">{t('customer.dispatchLocation')}</span>
+                      <p className="font-medium text-slate-800 mt-0.5">{booking.customerAddress} ({getNeighborhoodLabel(booking.neighborhood)})</p>
                     </div>
                   </div>
 
@@ -364,7 +369,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                           <span className="text-xs text-amber-600 font-semibold">⭐ {activeWorker?.rating}</span>
                         </div>
                         <p className="text-[11px] text-slate-500">
-                          {activeWorker?.skills?.slice(0, 2).join(', ')} • ETA ~{booking.etaMinutes || 12} mins
+                          {activeWorker?.skills?.slice(0, 2).join(', ')} • {t('customer.eta', { mins: booking.etaMinutes || 12 })}
                         </p>
                       </div>
                     </div>
@@ -375,10 +380,10 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                       <button
                         onClick={onOpenChat}
                         className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-                        title="Chat with assigned technician"
+                        title={t('customer.chatTechnician')}
                       >
                         <MessageSquare className="w-3.5 h-3.5 text-slate-700" />
-                        <span>Chat Technician</span>
+                        <span>{t('customer.chatTechnician')}</span>
                       </button>
 
                       {/* Before/After Work Verification */}
@@ -388,7 +393,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                           className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
                         >
                           <FileCheck2 className="w-3.5 h-3.5 text-slate-700" />
-                          <span>Inspect Proof</span>
+                          <span>{t('customer.inspectProof')}</span>
                         </button>
                       )}
 
@@ -398,7 +403,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                         className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
                       >
                         <Share2 className="w-3.5 h-3.5 text-slate-700" />
-                        <span>Split Bill</span>
+                        <span>{t('customer.splitBill')}</span>
                       </button>
 
                       {/* Rate Worker Button */}
@@ -408,7 +413,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                           className="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors"
                         >
                           <Star className="w-3.5 h-3.5 fill-white" />
-                          <span>Sign-off & Rate</span>
+                          <span>{t('customer.signOffRate')}</span>
                         </button>
                       )}
 
@@ -416,7 +421,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                       {isRated && (
                         <div className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-medium flex items-center gap-1 border border-slate-200">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>Rated: {booking.rating?.stars}⭐ ({booking.rating?.tag})</span>
+                          <span>{t('customer.ratedSummary', { stars: booking.rating?.stars, tag: booking.rating?.tag })}</span>
                         </div>
                       )}
                     </div>
@@ -447,17 +452,17 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-slate-300" />
                 <h2 className="text-base font-bold text-white font-heading">
-                  Preventive Maintenance & Upkeep Reminders
+                  {t('customer.remindersTitle')}
                 </h2>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed font-normal">
-                Scheduled servicing to protect your home appliances, optimize electrical loads, and prevent emergency failure costs.
+                {t('customer.remindersDesc')}
               </p>
             </div>
 
             <div className="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/80 px-3 py-1.5 rounded-lg border border-slate-700/80 backdrop-blur-xs">
               <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              <span>3 Systems Protected</span>
+              <span>{t('customer.systemsProtected')}</span>
             </div>
           </div>
         </div>
@@ -500,7 +505,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
             <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-                <h3 className="text-sm font-bold text-slate-900">Citizen Feedback & Audit</h3>
+                <h3 className="text-sm font-bold text-slate-900">{t('customer.ratingModalTitle')}</h3>
               </div>
               <button
                 onClick={() => setRatingModalBooking(null)}
@@ -512,7 +517,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
 
             <div className="text-center py-1">
               <p className="text-xs text-slate-600 mb-2">
-                Rate the service delivered by <strong>{ratingModalBooking.primaryWorker?.name}</strong>:
+                {t('customer.ratePrompt')} <strong>{ratingModalBooking.primaryWorker?.name}</strong>:
               </p>
               <div className="flex items-center justify-center gap-1.5">
                 {[1, 2, 3, 4, 5].map((star) => (
@@ -530,17 +535,17 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
                 ))}
               </div>
               <span className="text-xs font-semibold text-slate-700 block mt-1">
-                {ratingStars === 5 ? 'Verified & Satisfactory' : `${ratingStars} Stars`}
+                {ratingStars === 5 ? t('customer.verifiedSatisfactory') : t('customer.starsLabel', { stars: ratingStars })}
               </span>
             </div>
 
             {/* Cooperative Tags */}
             <div className="space-y-1">
               <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-                Verification Tags:
+                {t('customer.tagsLabel')}
               </label>
               <div className="flex flex-wrap gap-1.5">
-                {['Fair & Punctual', 'Skillful Execution', 'Zero Waste', 'Honest Pricing'].map((tag) => (
+                {t('customer.tags').map((tag) => (
                   <button
                     key={tag}
                     onClick={() => setCooperativeTag(tag)}
@@ -559,7 +564,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
             {/* Comments */}
             <div className="space-y-1">
               <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-                Remarks:
+                {t('customer.remarksLabel')}
               </label>
               <textarea
                 rows={2}
@@ -574,7 +579,7 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
               className="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs border border-slate-900 shadow-xs flex items-center justify-center gap-1.5"
             >
               <CheckCircle2 className="w-4 h-4" />
-              Submit Review to Cooperative Ledger
+              {t('customer.submitReview')}
             </button>
           </div>
         </div>

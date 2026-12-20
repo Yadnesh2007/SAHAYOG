@@ -22,49 +22,16 @@ import {
 } from 'lucide-react';
 import { SERVICES_CATALOG } from '../data/servicesData';
 import { MapView } from '../components/MapView';
+import { DashboardInfoSections } from '../components/DashboardInfoSections';
 import { useAppState } from '../context/AppStateContext';
 import { useLanguage } from '../context/LanguageContext';
 
-export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate }) {
+export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate, onOpenChat }) {
   const { workers } = useAppState();
-  const { t } = useLanguage();
+  const { t, getServiceText } = useLanguage();
 
-  const WORKFLOW_STEPS = [
-    { 
-      num: '01', 
-      title: '1. Citizen Request', 
-      desc: 'Submit problem details via text or voice in Marathi, Hindi, or English. Normal or emergency priority.' 
-    },
-    { 
-      num: '02', 
-      title: '2. Multi-Factor Allocation', 
-      desc: 'Transparent formula computes Skill (40%), Distance (25%), Readiness (15%), Rating (10%), and Workload (10%).' 
-    },
-    { 
-      num: '03', 
-      title: '3. Guaranteed Standby', 
-      desc: 'Primary technician dispatched while a standby backup technician is auto-reserved to prevent service cancellation.' 
-    },
-    { 
-      num: '04', 
-      title: '4. Verified Work Audit', 
-      desc: 'Technician uploads geo-tagged Before & After photos with materials used audit log.' 
-    },
-    { 
-      num: '05', 
-      title: '5. Direct Settlement & Rating', 
-      desc: 'Citizen inspects work, pays directly with 0% platform fee, and workload quota updates to protect workers.' 
-    }
-  ];
-
-  const COMPARISON = [
-    { feature: 'Worker Commission Fee', coop: '0% (100% Direct to Worker)', corporate: '20% - 30% Platform Cut' },
-    { feature: 'Service Reliability Guarantee', coop: 'Automated Standby Backup Failover', corporate: 'Frequent Cancellation & Re-booking' },
-    { feature: 'Quality Verification', coop: 'Mandatory Before/After Geostamped Audit', corporate: 'Self-Reported / Minimal Proof' },
-    { feature: 'Workload & Anti-Burnout', coop: 'Balanced Quotas across Local Wards', corporate: 'Surge-driven Exploitation' },
-    { feature: 'Citizen Bill Splitting', coop: 'Instant Direct UPI Split for Flatmates', corporate: 'Single Card Only' },
-    { feature: 'Language Access', coop: 'Multilingual Voice (मराठी, हिन्दी, EN)', corporate: 'English-Centric Menus' },
-  ];
+  const WORKFLOW_STEPS = t('landing.steps');
+  const COMPARISON = t('landing.compRows');
 
   return (
     <div className="space-y-12 pb-16 bg-slate-100 animate-fadeIn">
@@ -83,18 +50,18 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate }) {
           <div className="max-w-2xl space-y-5">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-slate-800/90 text-slate-200 text-xs font-semibold border border-slate-700/80 backdrop-blur-xs">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Pimpri-Chinchwad Cooperative Public Utility</span>
+              <span>{t('landing.utilityBadge')}</span>
             </div>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight font-heading leading-tight drop-shadow-sm">
-              Dignified Work. Reliable Repairs.<br />
+              {t('landing.heroLine1')}<br />
               <span className="text-slate-300 font-bold">
-                Governed by the Community.
+                {t('landing.heroLine2')}
               </span>
             </h1>
 
             <p className="text-xs sm:text-sm text-slate-200 leading-relaxed max-w-xl font-normal drop-shadow-xs">
-              Sahayog replaces predatory commercial brokerages with an open, non-profit cooperative model. Connect with verified local technicians, enjoy guaranteed standby backup failover, and view verified digital work logs.
+              {t('landing.heroBody')}
             </p>
 
             {/* High-Efficiency Action Buttons */}
@@ -103,7 +70,7 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate }) {
                 onClick={() => onNavigate('book')}
                 className="px-5 py-2.5 rounded-lg bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs tracking-wide shadow-md flex items-center gap-2 transition-all active:scale-[0.99]"
               >
-                <span>Request a Service</span>
+                <span>{t('landing.requestService')}</span>
                 <ArrowRight className="w-3.5 h-3.5 text-slate-900" />
               </button>
 
@@ -112,7 +79,7 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate }) {
                 className="px-4 py-2.5 rounded-lg bg-slate-800/90 hover:bg-slate-800 text-white font-semibold text-xs border border-slate-700 shadow-sm flex items-center gap-2 transition-colors backdrop-blur-xs"
               >
                 <Mic className="w-3.5 h-3.5 text-slate-300" />
-                <span>Voice Request (EN / हिन्दी / मराठी)</span>
+                <span>{t('landing.voiceBtn')}</span>
               </button>
 
               <button
@@ -120,7 +87,7 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate }) {
                 className="px-4 py-2.5 rounded-lg bg-red-700 hover:bg-red-800 text-white font-semibold text-xs border border-red-600 shadow-sm flex items-center gap-2 transition-colors"
               >
                 <AlertCircle className="w-3.5 h-3.5" />
-                <span>Emergency Dispatch</span>
+                <span>{t('landing.emergencyDispatch')}</span>
               </button>
             </div>
 
@@ -128,19 +95,19 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate }) {
             <div className="pt-6 grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-xl text-left">
               <div className="p-2.5 bg-slate-900/80 rounded-lg border border-slate-700/80 backdrop-blur-xs">
                 <span className="text-base font-bold text-white font-mono block">12 mins</span>
-                <span className="text-[10px] text-slate-300">Average PCMC Arrival</span>
+                <span className="text-[10px] text-slate-300">{t('landing.metricArrivalLabel')}</span>
               </div>
               <div className="p-2.5 bg-slate-900/80 rounded-lg border border-slate-700/80 backdrop-blur-xs">
                 <span className="text-base font-bold text-emerald-400 block">100%</span>
-                <span className="text-[10px] text-slate-300">Standby Failover Rate</span>
+                <span className="text-[10px] text-slate-300">{t('landing.metricFailoverLabel')}</span>
               </div>
               <div className="p-2.5 bg-slate-900/80 rounded-lg border border-slate-700/80 backdrop-blur-xs">
                 <span className="text-base font-bold text-amber-400 font-mono block">4.85 / 5.0</span>
-                <span className="text-[10px] text-slate-300">Citizen Satisfaction</span>
+                <span className="text-[10px] text-slate-300">{t('landing.metricSatLabel')}</span>
               </div>
               <div className="p-2.5 bg-slate-900/80 rounded-lg border border-slate-700/80 backdrop-blur-xs">
-                <span className="text-base font-bold text-white block">0% Fee</span>
-                <span className="text-[10px] text-slate-300">Direct Worker Payout</span>
+                <span className="text-base font-bold text-white block">{t('landing.metricFeeValue')}</span>
+                <span className="text-[10px] text-slate-300">{t('landing.metricFeeLabel')}</span>
               </div>
             </div>
           </div>
@@ -160,13 +127,13 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate }) {
           <div className="relative p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4 text-white">
             <div className="max-w-xl space-y-1.5">
               <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-800/80 text-[11px] font-semibold text-slate-200 border border-slate-700">
-                <span>Certified Core Trades • Painting, Electrical, Plumbing, Landscaping</span>
+                <span>{t('landing.catalogBadge')}</span>
               </div>
               <h2 className="text-xl sm:text-2xl font-bold font-heading text-white">
-                Cooperative Standardized Service Catalog
+                {t('landing.catalogTitle')}
               </h2>
               <p className="text-xs text-slate-300 leading-relaxed font-normal">
-                Standardized hourly rates established by PCMC Ward Committees. All technicians are background-cleared and equipped with safety gear.
+                {t('landing.catalogDesc')}
               </p>
             </div>
 
@@ -174,7 +141,7 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate }) {
               onClick={() => onNavigate('book')}
               className="px-4 py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-900 text-xs font-bold shadow-xs flex items-center gap-1.5 self-start md:self-auto transition-colors"
             >
-              <span>Explore All Rates</span>
+              <span>{t('landing.exploreRates')}</span>
               <ArrowRight className="w-3.5 h-3.5 text-slate-900" />
             </button>
           </div>
@@ -182,46 +149,49 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate }) {
 
         {/* Services Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {SERVICES_CATALOG.map((serv) => (
-            <div
-              key={serv.id}
-              onClick={() => onSelectService(serv)}
-              className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-xs hover:border-slate-400 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700">
-                    {serv.category === 'Electrical' && <Zap className="w-4 h-4" />}
-                    {serv.category === 'Plumbing' && <Wrench className="w-4 h-4" />}
-                    {serv.category === 'Cleaning' && <Sparkles className="w-4 h-4" />}
-                    {serv.category === 'Appliance Repair' && <Wind className="w-4 h-4" />}
-                    {serv.category === 'Gardening' && <ShieldCheck className="w-4 h-4" />}
-                    {serv.category === 'Cooking' && <Users className="w-4 h-4" />}
+          {SERVICES_CATALOG.map((serv) => {
+            const loc = getServiceText(serv);
+            return (
+              <div
+                key={serv.id}
+                onClick={() => onSelectService(serv)}
+                className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-xs hover:border-slate-400 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700">
+                      {serv.category === 'Electrical' && <Zap className="w-4 h-4" />}
+                      {serv.category === 'Plumbing' && <Wrench className="w-4 h-4" />}
+                      {serv.category === 'Cleaning' && <Sparkles className="w-4 h-4" />}
+                      {serv.category === 'Appliance Repair' && <Wind className="w-4 h-4" />}
+                      {serv.category === 'Gardening' && <ShieldCheck className="w-4 h-4" />}
+                      {serv.category === 'Cooking' && <Users className="w-4 h-4" />}
+                    </div>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                      {loc.localizedCategory}
+                    </span>
                   </div>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                    {serv.category}
+
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">{loc.localizedName}</h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">
+                      {loc.localizedDescription}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="font-bold text-slate-900 font-mono">
+                    ₹{serv.basePrice} <span className="font-normal text-slate-400 text-[10px]">{t('landing.base')}</span>
+                  </span>
+                  <span className="font-semibold text-slate-700 flex items-center gap-1">
+                    <span>{t('landing.bookNow')}</span>
+                    <ArrowRight className="w-3 h-3 text-slate-500" />
                   </span>
                 </div>
-
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">{serv.name}</h3>
-                  <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">
-                    {serv.description}
-                  </p>
-                </div>
               </div>
-
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-900 font-mono">
-                  ₹{serv.basePrice} <span className="font-normal text-slate-400 text-[10px]">base</span>
-                </span>
-                <span className="font-semibold text-slate-700 flex items-center gap-1">
-                  <span>Book Now</span>
-                  <ArrowRight className="w-3 h-3 text-slate-500" />
-                </span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
@@ -238,20 +208,20 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate }) {
 
             <div className="relative p-5 text-white space-y-1.5 w-full">
               <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-slate-200 inline-block">
-                Appliance Upkeep & Diagnostics
+                {t('landing.upkeepBadge')}
               </span>
               <h3 className="text-base font-bold font-heading">
-                Preventive AC & Electrical Maintenance
+                {t('landing.upkeepTitle')}
               </h3>
               <p className="text-xs text-slate-300 leading-relaxed max-w-md">
-                Automated seasonal reminders for air conditioner gas checks, RO filter flushes, and circuit breaker inspections.
+                {t('landing.upkeepDesc')}
               </p>
               <div className="pt-1">
                 <button
                   onClick={() => onNavigate('customer')}
                   className="text-xs font-semibold text-white underline underline-offset-4 hover:text-slate-200 flex items-center gap-1"
                 >
-                  <span>View Scheduled Upkeep</span>
+                  <span>{t('landing.viewUpkeep')}</span>
                   <ArrowRight className="w-3 h-3" />
                 </button>
               </div>
@@ -268,20 +238,20 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate }) {
 
             <div className="relative p-5 text-white space-y-1.5 w-full">
               <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-slate-200 inline-block">
-                Deep Sanitization & Hygiene
+                {t('landing.hygieneBadge')}
               </span>
               <h3 className="text-base font-bold font-heading">
-                Professional Full-Home Disinfection
+                {t('landing.hygieneTitle')}
               </h3>
               <p className="text-xs text-slate-300 leading-relaxed max-w-md">
-                Eco-safe hospital-grade floor scrubbing, upholstery steam treatment, and wardrobe pest prevention.
+                {t('landing.hygieneDesc')}
               </p>
               <div className="pt-1">
                 <button
                   onClick={() => onNavigate('book')}
                   className="text-xs font-semibold text-white underline underline-offset-4 hover:text-slate-200 flex items-center gap-1"
                 >
-                  <span>Book Cleaning Crew</span>
+                  <span>{t('landing.bookCleaning')}</span>
                   <ArrowRight className="w-3 h-3" />
                 </button>
               </div>
@@ -295,10 +265,10 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate }) {
         <div className="bg-white rounded-xl border border-slate-200/90 p-6 shadow-xs space-y-4">
           <div>
             <h3 className="text-base font-bold text-slate-900 font-heading">
-              Why Cooperative Gig Platforms Outperform Commercial Apps
+              {t('landing.compareTitle')}
             </h3>
             <p className="text-xs text-slate-500">
-              Fairness for workers translates directly to higher service quality and reliability for households.
+              {t('landing.compareSub')}
             </p>
           </div>
 
@@ -306,9 +276,9 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate }) {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-slate-700 uppercase text-[10px] font-semibold border-y border-slate-200">
                 <tr>
-                  <th className="py-2.5 px-3">Evaluation Metric</th>
-                  <th className="py-2.5 px-3 text-slate-900 font-bold bg-slate-100/80">Sahayog Cooperative Model</th>
-                  <th className="py-2.5 px-3 text-slate-500">Commercial Corporate Aggregators</th>
+                  <th className="py-2.5 px-3">{t('landing.thMetric')}</th>
+                  <th className="py-2.5 px-3 text-slate-900 font-bold bg-slate-100/80">{t('landing.thCoop')}</th>
+                  <th className="py-2.5 px-3 text-slate-500">{t('landing.thCorp')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -337,10 +307,10 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate }) {
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
         <div>
           <h2 className="text-base font-bold text-slate-900 font-heading">
-            The 5-Step Guaranteed Delivery Workflow
+            {t('landing.workflowTitle')}
           </h2>
           <p className="text-xs text-slate-500">
-            Engineered to eliminate worker cancellations and ensure verifiable service quality.
+            {t('landing.workflowSub')}
           </p>
         </div>
 
@@ -372,19 +342,19 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate }) {
             <div className="max-w-xl space-y-1.5">
               <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-800/80 text-[11px] font-semibold text-slate-200 border border-slate-700">
                 <Building2 className="w-3.5 h-3.5 text-slate-300" />
-                <span>Pimpri-Chinchwad Smart City Societies & Townships</span>
+                <span>{t('landing.mapBadge')}</span>
               </div>
               <h2 className="text-xl sm:text-2xl font-bold font-heading text-white">
-                Hyperlocal Ward Proximity Grid
+                {t('landing.mapTitle')}
               </h2>
               <p className="text-xs text-slate-300 leading-relaxed font-normal">
-                Technicians are geo-clustered across Pimpri, Chinchwad, Nigdi, Wakad, and Hinjewadi housing societies to ensure sub-15-minute response times.
+                {t('landing.mapDesc')}
               </p>
             </div>
 
             <div className="flex items-center gap-2 bg-slate-900/80 px-3.5 py-2 rounded-lg border border-slate-700/80 backdrop-blur-xs text-xs">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              <span className="font-semibold text-slate-200">Live Ward Dispatch Active</span>
+              <span className="font-semibold text-slate-200">{t('landing.liveActive')}</span>
             </div>
           </div>
         </div>
@@ -398,6 +368,15 @@ export function LandingPage({ onSelectService, onOpenVoiceModal, onNavigate }) {
           />
         </div>
       </section>
+
+      {/* About, Services & Contact Sections below the Map */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <DashboardInfoSections
+          onSelectService={onSelectService}
+          onNavigateToBook={() => onNavigate('book')}
+          onOpenChat={onOpenChat}
+        />
+      </div>
     </div>
   );
 }

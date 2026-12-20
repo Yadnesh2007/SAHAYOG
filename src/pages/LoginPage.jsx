@@ -13,9 +13,11 @@ import {
   Sparkles
 } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export function LoginPage({ onLoginSuccess }) {
   const { setActiveRole } = useAppState();
+  const { t } = useLanguage();
 
   const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [selectedRole, setSelectedRole] = useState('CUSTOMER'); // 'CUSTOMER' | 'WORKER' | 'ADMIN'
@@ -84,10 +86,10 @@ export function LoginPage({ onLoginSuccess }) {
             सह
           </div>
           <h2 className="text-2xl font-bold text-white font-heading drop-shadow-sm">
-            {isRegisterMode ? 'Join the Sahayog Cooperative' : 'Sign in to Sahayog'}
+            {isRegisterMode ? t('login.joinTitle') : t('login.signInTitle')}
           </h2>
           <p className="text-xs text-slate-300">
-            Pimpri-Chinchwad Cooperative Household Services Network
+            {t('login.subtitle')}
           </p>
         </div>
 
@@ -95,10 +97,10 @@ export function LoginPage({ onLoginSuccess }) {
         <div className="bg-white/95 backdrop-blur-md p-4 rounded-xl border border-white/60 shadow-xl space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-              Instant 1-Click Evaluation Sign In:
+              {t('login.presetHeading')}
             </span>
             <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-              Demo Preset
+              {t('login.demoBadge')}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs">
@@ -108,7 +110,7 @@ export function LoginPage({ onLoginSuccess }) {
               className="p-2 rounded-lg border border-slate-200 hover:border-slate-800 hover:bg-slate-50 text-left transition-colors"
             >
               <strong className="text-slate-900 block font-semibold">Krishna Patel</strong>
-              <span className="text-[10px] text-slate-500">Citizen Profile (Pimpri)</span>
+              <span className="text-[10px] text-slate-500">{t('login.citizenSub')}</span>
             </button>
 
             <button
@@ -117,7 +119,7 @@ export function LoginPage({ onLoginSuccess }) {
               className="p-2 rounded-lg border border-slate-200 hover:border-slate-800 hover:bg-slate-50 text-left transition-colors"
             >
               <strong className="text-slate-900 block font-semibold">Rahul Kumar</strong>
-              <span className="text-[10px] text-slate-500">Technician (Primary)</span>
+              <span className="text-[10px] text-slate-500">{t('login.rahulSub')}</span>
             </button>
 
             <button
@@ -126,7 +128,7 @@ export function LoginPage({ onLoginSuccess }) {
               className="p-2 rounded-lg border border-slate-200 hover:border-slate-800 hover:bg-slate-50 text-left transition-colors"
             >
               <strong className="text-slate-900 block font-semibold">Amit Sharma</strong>
-              <span className="text-[10px] text-slate-500">Technician (Standby)</span>
+              <span className="text-[10px] text-slate-500">{t('login.amitSub')}</span>
             </button>
 
             <button
@@ -134,8 +136,8 @@ export function LoginPage({ onLoginSuccess }) {
               onClick={() => handleQuickDemoLogin('ADMIN')}
               className="p-2 rounded-lg border border-slate-200 hover:border-slate-800 hover:bg-slate-50 text-left transition-colors"
             >
-              <strong className="text-slate-900 block font-semibold">PCMC Council</strong>
-              <span className="text-[10px] text-slate-500">Operations Oversight</span>
+              <strong className="text-slate-900 block font-semibold">{t('nav.roleAdmin')}</strong>
+              <span className="text-[10px] text-slate-500">{t('login.adminSub')}</span>
             </button>
           </div>
         </div>
@@ -151,7 +153,7 @@ export function LoginPage({ onLoginSuccess }) {
                 selectedRole === 'CUSTOMER' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Citizen
+              {t('login.tabCitizen')}
             </button>
             <button
               type="button"
@@ -160,7 +162,7 @@ export function LoginPage({ onLoginSuccess }) {
                 selectedRole === 'WORKER' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Technician
+              {t('login.tabTechnician')}
             </button>
             <button
               type="button"
@@ -169,14 +171,14 @@ export function LoginPage({ onLoginSuccess }) {
                 selectedRole === 'ADMIN' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Council Admin
+              {t('login.tabAdmin')}
             </button>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
             {isRegisterMode && (
               <div>
-                <label className="text-[11px] font-semibold text-slate-700 block mb-1">Full Legal Name:</label>
+                <label className="text-[11px] font-semibold text-slate-700 block mb-1">{t('login.fullName')}</label>
                 <div className="relative">
                   <User className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                   <input
@@ -184,7 +186,7 @@ export function LoginPage({ onLoginSuccess }) {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Enter your name"
+                    placeholder={t('login.namePlaceholder')}
                     className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-700 bg-white"
                   />
                 </div>
@@ -192,7 +194,7 @@ export function LoginPage({ onLoginSuccess }) {
             )}
 
             <div>
-              <label className="text-[11px] font-semibold text-slate-700 block mb-1">Email Address:</label>
+              <label className="text-[11px] font-semibold text-slate-700 block mb-1">{t('login.email')}</label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
@@ -207,7 +209,7 @@ export function LoginPage({ onLoginSuccess }) {
             </div>
 
             <div>
-              <label className="text-[11px] font-semibold text-slate-700 block mb-1">Password:</label>
+              <label className="text-[11px] font-semibold text-slate-700 block mb-1">{t('login.password')}</label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
@@ -225,7 +227,7 @@ export function LoginPage({ onLoginSuccess }) {
               type="submit"
               className="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs border border-slate-900 shadow-xs flex items-center justify-center gap-1.5 transition-colors"
             >
-              <span>{isRegisterMode ? 'Complete Registration' : 'Authenticate & Enter'}</span>
+              <span>{isRegisterMode ? t('login.submitRegister') : t('login.submitLogin')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </form>
@@ -237,9 +239,7 @@ export function LoginPage({ onLoginSuccess }) {
               onClick={() => setIsRegisterMode(!isRegisterMode)}
               className="text-xs text-slate-600 hover:text-slate-900 font-medium"
             >
-              {isRegisterMode 
-                ? 'Already have an account? Sign in here' 
-                : 'Need to register as a local technician or citizen? Click here'}
+              {isRegisterMode ? t('login.toLogin') : t('login.toRegister')}
             </button>
           </div>
         </div>

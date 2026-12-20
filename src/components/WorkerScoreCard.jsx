@@ -1,7 +1,9 @@
 import React from 'react';
 import { Award, MapPin, CheckCircle, Star, Scale, ShieldCheck } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 export function WorkerScoreCard({ workerMatch, isPrimary = true }) {
+  const { t, getCategoryLabel } = useLanguage();
   if (!workerMatch) return null;
 
   const { worker, compositeScore, distanceKm, etaMinutes, breakdown, reason } = workerMatch;
@@ -29,17 +31,17 @@ export function WorkerScoreCard({ workerMatch, isPrimary = true }) {
               )}
               {isPrimary && (
                 <span className="px-2 py-0.2 rounded text-[10px] font-bold bg-slate-900 text-white">
-                  Primary Match
+                  {t('score.primary')}
                 </span>
               )}
               {!isPrimary && (
                 <span className="px-2 py-0.2 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                  Standby Backup
+                  {t('score.backup')}
                 </span>
               )}
             </div>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              {worker.skills.join(', ')} • {worker.experienceYears} yrs experience
+              {worker.skills.map((sk) => getCategoryLabel(sk)).join(', ')} • {t('score.yrsExp', { yrs: worker.experienceYears })}
             </p>
           </div>
         </div>
@@ -49,7 +51,7 @@ export function WorkerScoreCard({ workerMatch, isPrimary = true }) {
             <span className="text-base font-bold font-mono">{compositeScore}%</span>
           </div>
           <p className="text-[9px] font-semibold text-slate-400 mt-0.5 uppercase tracking-wider">
-            Allocation Score
+            {t('score.allocationScore')}
           </p>
         </div>
       </div>
@@ -59,7 +61,7 @@ export function WorkerScoreCard({ workerMatch, isPrimary = true }) {
         <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
           <div className="flex items-center justify-center gap-1 text-slate-500 text-[10px] mb-0.5">
             <MapPin className="w-3 h-3 text-slate-700" />
-            <span>Distance</span>
+            <span>{t('score.distance')}</span>
           </div>
           <span className="font-bold text-slate-900">{distanceKm} km</span>
           <span className="block text-[9px] text-slate-400">~{etaMinutes}m ETA</span>
@@ -68,28 +70,28 @@ export function WorkerScoreCard({ workerMatch, isPrimary = true }) {
         <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
           <div className="flex items-center justify-center gap-1 text-slate-500 text-[10px] mb-0.5">
             <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
-            <span>Rating</span>
+            <span>{t('score.rating')}</span>
           </div>
           <span className="font-bold text-slate-900">{worker.rating} ⭐</span>
-          <span className="block text-[9px] text-slate-400">{worker.totalRatingsCount} reviews</span>
+          <span className="block text-[9px] text-slate-400">{t('score.reviews', { count: worker.totalRatingsCount })}</span>
         </div>
 
         <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
           <div className="flex items-center justify-center gap-1 text-slate-500 text-[10px] mb-0.5">
             <Scale className="w-3 h-3 text-slate-700" />
-            <span>Workload</span>
+            <span>{t('score.workload')}</span>
           </div>
-          <span className="font-bold text-slate-900">{worker.current_workload} Active</span>
-          <span className="block text-[9px] text-slate-400">Balanced load</span>
+          <span className="font-bold text-slate-900">{t('score.activeCount', { count: worker.current_workload })}</span>
+          <span className="block text-[9px] text-slate-400">{t('score.balanced')}</span>
         </div>
 
         <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
           <div className="flex items-center justify-center gap-1 text-slate-500 text-[10px] mb-0.5">
             <Award className="w-3 h-3 text-slate-700" />
-            <span>Rate</span>
+            <span>{t('score.rate')}</span>
           </div>
           <span className="font-bold text-slate-900">₹{worker.hourlyRate}/hr</span>
-          <span className="block text-[9px] text-slate-400">Standard</span>
+          <span className="block text-[9px] text-slate-400">{t('score.standard')}</span>
         </div>
       </div>
 
@@ -97,15 +99,15 @@ export function WorkerScoreCard({ workerMatch, isPrimary = true }) {
       {breakdown && (
         <div className="space-y-1.5 mt-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
           <div className="flex justify-between text-slate-600 font-semibold mb-1 text-[11px]">
-            <span>Mathematical Weighting Breakdown:</span>
+            <span>{t('score.breakdownTitle')}</span>
             <span className="text-[10px] text-slate-500 font-mono">
-              Sahayog Standard
+              {t('score.stdLabel')}
             </span>
           </div>
 
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[10px]">
-              <span className="text-slate-600">Competency Match ({Math.round(breakdown.weights?.skill * 100)}% wt):</span>
+              <span className="text-slate-600">{t('score.skillMatch', { wt: Math.round(breakdown.weights?.skill * 100) })}</span>
               <span className="font-semibold text-slate-800">{breakdown.skillScore}/100</span>
             </div>
             <div className="w-full bg-slate-200 h-1 rounded-full overflow-hidden">
@@ -113,7 +115,7 @@ export function WorkerScoreCard({ workerMatch, isPrimary = true }) {
             </div>
 
             <div className="flex items-center justify-between text-[10px]">
-              <span className="text-slate-600">Proximity Distance ({Math.round(breakdown.weights?.distance * 100)}% wt):</span>
+              <span className="text-slate-600">{t('score.proximityMatch', { wt: Math.round(breakdown.weights?.distance * 100) })}</span>
               <span className="font-semibold text-slate-800">{breakdown.distanceScore}/100</span>
             </div>
             <div className="w-full bg-slate-200 h-1 rounded-full overflow-hidden">
@@ -121,7 +123,7 @@ export function WorkerScoreCard({ workerMatch, isPrimary = true }) {
             </div>
 
             <div className="flex items-center justify-between text-[10px]">
-              <span className="text-slate-600">Fair Workload Index ({Math.round(breakdown.weights?.workload * 100)}% wt):</span>
+              <span className="text-slate-600">{t('score.workloadMatch', { wt: Math.round(breakdown.weights?.workload * 100) })}</span>
               <span className="font-semibold text-slate-800">{breakdown.workloadScore}/100</span>
             </div>
             <div className="w-full bg-slate-200 h-1 rounded-full overflow-hidden">

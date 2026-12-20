@@ -15,6 +15,7 @@ import {
   Calendar
 } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
+import { useLanguage } from '../context/LanguageContext';
 import { StatusBadge } from '../components/StatusBadge';
 import { WorkerEarningsLedger } from '../components/WorkerEarningsLedger';
 import { WorkTimeline } from '../components/WorkTimeline';
@@ -32,6 +33,7 @@ export function WorkerDashboard() {
     startService, 
     completeService 
   } = useAppState();
+  const { t, getServiceNameByRaw } = useLanguage();
 
   const [activeProofBooking, setActiveProofBooking] = useState(null);
   const [activeTab, setActiveTab] = useState('jobs'); // 'jobs' | 'earnings'
@@ -90,26 +92,26 @@ export function WorkerDashboard() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-bold font-heading">
-                  Technician Portal: {currentUser?.name || 'Technician'}
+                  {t('worker.title', { name: currentUser?.name || '' })}
                 </h1>
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
               </div>
               <p className="text-xs text-slate-300 mt-0.5">
-                {currentUser?.skills?.join(' • ')} • PCMC Certified Cooperative Member
+                {t('worker.memberSub', { skills: currentUser?.skills?.join(' • ') || '' })}
               </p>
             </div>
           </div>
 
           {/* Persona selector */}
           <div className="flex items-center gap-1.5 bg-slate-800 p-1 rounded-lg border border-slate-700">
-            <span className="text-xs text-slate-400 font-medium px-2">Technician Persona:</span>
+            <span className="text-xs text-slate-400 font-medium px-2">{t('worker.personaLabel')}</span>
             <button
               onClick={() => setActiveRole('WORKER_RAHUL')}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
                 isRahul ? 'bg-slate-700 text-white' : 'text-slate-300 hover:text-white'
               }`}
             >
-              Rahul (Primary)
+              {t('worker.rahulBtn')}
             </button>
             <button
               onClick={() => setActiveRole('WORKER_AMIT')}
@@ -117,7 +119,7 @@ export function WorkerDashboard() {
                 isAmit ? 'bg-slate-700 text-white' : 'text-slate-300 hover:text-white'
               }`}
             >
-              Amit (Standby)
+              {t('worker.amitBtn')}
             </button>
           </div>
         </div>
@@ -125,35 +127,35 @@ export function WorkerDashboard() {
         {/* Stats row */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-slate-800">
           <div className="p-3 bg-slate-800/80 rounded-lg border border-slate-700">
-            <span className="text-xs text-slate-400">Assigned Jobs Today</span>
+            <span className="text-xs text-slate-400">{t('worker.statJobs')}</span>
             <div className="text-xl font-bold text-white mt-0.5">
               {currentUser?.current_workload || 2} / 5
             </div>
-            <span className="text-[10px] text-emerald-400">Fair Load Allocation</span>
+            <span className="text-[10px] text-emerald-400">{t('worker.statJobsSub')}</span>
           </div>
 
           <div className="p-3 bg-slate-800/80 rounded-lg border border-slate-700">
-            <span className="text-xs text-slate-400">Verified Completions</span>
+            <span className="text-xs text-slate-400">{t('worker.statCompleted')}</span>
             <div className="text-xl font-bold text-white mt-0.5">
               {currentUser?.totalCompletedJobs || 48}
             </div>
-            <span className="text-[10px] text-slate-400">With digital proof</span>
+            <span className="text-[10px] text-slate-400">{t('worker.statCompletedSub')}</span>
           </div>
 
           <div className="p-3 bg-slate-800/80 rounded-lg border border-slate-700">
-            <span className="text-xs text-slate-400">Citizen Rating</span>
+            <span className="text-xs text-slate-400">{t('worker.statRating')}</span>
             <div className="text-xl font-bold text-amber-400 mt-0.5">
               {currentUser?.rating || 4.8} ⭐
             </div>
-            <span className="text-[10px] text-slate-400">{currentUser?.totalRatingsCount || 48} reviews</span>
+            <span className="text-[10px] text-slate-400">{t('worker.statReviews', { count: currentUser?.totalRatingsCount || 48 })}</span>
           </div>
 
           <div className="p-3 bg-slate-800/80 rounded-lg border border-slate-700">
-            <span className="text-xs text-slate-400">Direct Earnings Today</span>
+            <span className="text-xs text-slate-400">{t('worker.statEarnings')}</span>
             <div className="text-xl font-bold text-white mt-0.5">
               ₹{currentUser?.earningsToday || 1850}
             </div>
-            <span className="text-[10px] text-slate-400">100% direct to cooperative account</span>
+            <span className="text-[10px] text-slate-400">{t('worker.statEarningsSub')}</span>
           </div>
         </div>
       </div>
@@ -169,7 +171,7 @@ export function WorkerDashboard() {
           }`}
         >
           <Clock className="w-4 h-4" />
-          <span>Active Field Queue ({myAssignedBookings.length})</span>
+          <span>{t('worker.tabQueue', { count: myAssignedBookings.length })}</span>
         </button>
 
         <button
@@ -181,7 +183,7 @@ export function WorkerDashboard() {
           }`}
         >
           <BarChart3 className="w-4 h-4" />
-          <span>Earnings & Payment History (Bar Graphs & Ledger)</span>
+          <span>{t('worker.tabEarnings')}</span>
         </button>
       </div>
 
@@ -190,16 +192,16 @@ export function WorkerDashboard() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900 font-heading">
-              Field Assignments & Service Requests
+              {t('worker.queueTitle')}
             </h2>
             <span className="text-xs font-semibold text-slate-500">
-              Active queue for {currentUser?.name}
+              {t('worker.queueSub', { name: currentUser?.name || '' })}
             </span>
           </div>
 
           {myAssignedBookings.length === 0 ? (
             <div className="p-8 rounded-xl bg-white border border-slate-200 text-center text-slate-500">
-              <p className="text-xs font-medium">No pending assignments allocated to this technician right now.</p>
+              <p className="text-xs font-medium">{t('worker.emptyQueue')}</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -217,35 +219,35 @@ export function WorkerDashboard() {
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-slate-900">{booking.serviceName}</span>
+                        <span className="text-sm font-bold text-slate-900">{getServiceNameByRaw(booking.serviceName)}</span>
                         <StatusBadge status={booking.status} isEmergency={booking.priority === 'EMERGENCY'} />
                       </div>
                       <div className="text-xs text-slate-500">
-                        Ref: <span className="font-mono text-slate-700">{booking.id}</span> • Compensation: <strong className="text-slate-900">₹{booking.estimatedPrice}</strong>
+                        {t('customer.refLabel')} <span className="font-mono text-slate-700">{booking.id}</span> • {t('worker.compensation')} <strong className="text-slate-900">₹{booking.estimatedPrice}</strong>
                       </div>
                     </div>
 
                     {/* Details */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-lg border border-slate-200">
                       <div>
-                        <span className="text-slate-400 text-[10px] block font-semibold uppercase">Citizen Reported Issue:</span>
+                        <span className="text-slate-400 text-[10px] block font-semibold uppercase">{t('worker.reportedIssue')}</span>
                         <p className="font-semibold text-slate-800 mt-0.5">{booking.problemDescription}</p>
                       </div>
                       <div>
-                        <span className="text-slate-400 text-[10px] block font-semibold uppercase">Location:</span>
+                        <span className="text-slate-400 text-[10px] block font-semibold uppercase">{t('worker.location')}</span>
                         <p className="font-medium text-slate-800 mt-0.5">{booking.customerAddress}</p>
-                        <span className="text-slate-600 font-semibold text-[11px]">📍 Proximity: ~{booking.matchingScore ? '1.8 km' : '2.4 km'}</span>
+                        <span className="text-slate-600 font-semibold text-[11px]">{t('worker.proximity', { dist: booking.matchingScore ? '1.8 km' : '2.4 km' })}</span>
                       </div>
                     </div>
 
                     {/* Action Controls */}
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                       <div className="text-xs text-slate-500">
-                        {isMatched && 'Incoming assignment requires confirmation.'}
-                        {isReassigned && 'Standby activation: You have been assigned via automatic failover.'}
-                        {isAccepted && 'Confirmed. Please proceed to premises.'}
-                        {isInProgress && 'Work in progress. Log digital proof photos when finished.'}
-                        {isCompleted && 'Service completed and proof verified.'}
+                        {isMatched && t('worker.msgMatched')}
+                        {isReassigned && t('worker.msgReassigned')}
+                        {isAccepted && t('worker.msgAccepted')}
+                        {isInProgress && t('worker.msgInProgress')}
+                        {isCompleted && t('worker.msgCompleted')}
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -255,16 +257,15 @@ export function WorkerDashboard() {
                             <button
                               onClick={() => declineBooking(booking.id, currentUser.id)}
                               className="px-3.5 py-1.5 rounded-lg bg-white hover:bg-red-50 text-red-700 border border-red-300 text-xs font-semibold transition-colors"
-                              title="Simulate delay to demonstrate standby backup activation"
                             >
-                              <span>Decline (Test Standby Failover)</span>
+                              <span>{t('worker.declineFailover')}</span>
                             </button>
 
                             <button
                               onClick={() => acceptBooking(booking.id, currentUser.id)}
                               className="px-4 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold border border-emerald-700 shadow-xs transition-colors"
                             >
-                              <span>Accept Assignment</span>
+                              <span>{t('worker.acceptAssignment')}</span>
                             </button>
                           </>
                         )}
@@ -275,7 +276,7 @@ export function WorkerDashboard() {
                             onClick={() => acceptBooking(booking.id, currentUser.id)}
                             className="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold border border-slate-900 shadow-xs transition-colors"
                           >
-                            <span>Confirm Standby Assignment (Amit)</span>
+                            <span>{t('worker.confirmStandby', { name: currentUser?.name?.split(' ')[0] || 'Amit' })}</span>
                           </button>
                         )}
 
@@ -285,7 +286,7 @@ export function WorkerDashboard() {
                             onClick={() => startService(booking.id)}
                             className="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold border border-slate-900 shadow-xs transition-colors"
                           >
-                            <span>Arrived (Start Work)</span>
+                            <span>{t('worker.arrivedStart')}</span>
                           </button>
                         )}
 
@@ -296,7 +297,7 @@ export function WorkerDashboard() {
                             className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold border border-emerald-700 shadow-xs transition-colors flex items-center gap-1.5"
                           >
                             <Camera className="w-3.5 h-3.5" />
-                            <span>Submit Work Proof & Complete</span>
+                            <span>{t('worker.submitProof')}</span>
                           </button>
                         )}
 
@@ -306,7 +307,7 @@ export function WorkerDashboard() {
                             onClick={() => handleOpenProofModal(booking)}
                             className="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold"
                           >
-                            <span>View Work Proof Log</span>
+                            <span>{t('worker.viewProofLog')}</span>
                           </button>
                         )}
                       </div>
@@ -336,7 +337,7 @@ export function WorkerDashboard() {
             <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <Camera className="w-4 h-4 text-slate-700" />
-                <h3 className="text-sm font-bold text-slate-900">Upload Digital Work Proof</h3>
+                <h3 className="text-sm font-bold text-slate-900">{t('worker.proofModalTitle')}</h3>
               </div>
               <button
                 onClick={() => setActiveProofBooking(null)}
@@ -349,21 +350,21 @@ export function WorkerDashboard() {
             {/* Photo Previews */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-600 uppercase">1. Before Repair Photo:</label>
+                <label className="text-[10px] font-bold text-slate-600 uppercase">{t('worker.beforeLabel')}</label>
                 <div className="relative h-28 rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
                   <img src={beforeImageUrl} alt="Before" className="w-full h-full object-cover" />
                   <span className="absolute bottom-1 left-1 px-1.5 py-0.2 rounded bg-slate-900/80 text-white text-[9px] font-semibold">
-                    Pre-Work Photo
+                    {t('worker.preWorkBadge')}
                   </span>
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-600 uppercase">2. After Repair Photo:</label>
+                <label className="text-[10px] font-bold text-slate-600 uppercase">{t('worker.afterLabel')}</label>
                 <div className="relative h-28 rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
                   <img src={afterImageUrl} alt="After" className="w-full h-full object-cover" />
                   <span className="absolute bottom-1 left-1 px-1.5 py-0.2 rounded bg-emerald-800/90 text-white text-[9px] font-semibold">
-                    Completed Photo
+                    {t('worker.completedBadge')}
                   </span>
                 </div>
               </div>
@@ -371,7 +372,7 @@ export function WorkerDashboard() {
 
             {/* Materials Used */}
             <div className="space-y-1">
-              <label className="text-[10px] font-bold text-slate-600 uppercase block">Materials & Spares Used:</label>
+              <label className="text-[10px] font-bold text-slate-600 uppercase block">{t('worker.materialsLabel')}</label>
               <input
                 type="text"
                 value={materialsUsed}
@@ -382,7 +383,7 @@ export function WorkerDashboard() {
 
             {/* Notes */}
             <div className="space-y-1">
-              <label className="text-[10px] font-bold text-slate-600 uppercase block">Technician Verification Remarks:</label>
+              <label className="text-[10px] font-bold text-slate-600 uppercase block">{t('worker.notesLabel')}</label>
               <textarea
                 rows={2}
                 value={workerNotes}
@@ -392,7 +393,7 @@ export function WorkerDashboard() {
             </div>
 
             <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-500">
-              📍 <strong>Municipal Geostamp:</strong> {activeProofBooking.customerAddress}
+              📍 <strong>{t('worker.geostampLabel')}</strong> {activeProofBooking.customerAddress}
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
@@ -400,14 +401,14 @@ export function WorkerDashboard() {
                 onClick={() => setActiveProofBooking(null)}
                 className="px-3.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-800"
               >
-                Cancel
+                {t('worker.cancel')}
               </button>
               <button
                 onClick={handleSaveProofAndComplete}
                 className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs border border-emerald-700 shadow-xs flex items-center gap-1.5"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                Submit to Cooperative Audit
+                {t('worker.submitAudit')}
               </button>
             </div>
           </div>

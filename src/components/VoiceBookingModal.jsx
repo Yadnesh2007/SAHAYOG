@@ -1,116 +1,360 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Mic, MicOff, Volume2, Sparkles, Check, X, Globe } from 'lucide-react';
-import { SUPPORTED_VOICE_LANGUAGES, DEMO_VOICE_PROMPTS, parseVoiceBookingIntent } from '../utils/voiceBooking';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import {
+  Mic,
+  MicOff,
+  Volume2,
+  Square,
+  Sparkles,
+  Check,
+  X,
+  RotateCcw,
+  ArrowRight,
+  Clock,
+  AlertCircle,
+} from 'lucide-react';
+import {
+  SUPPORTED_VOICE_LANGUAGES,
+  LOCALE_BY_APP_LANG,
+  VOICE_UI_COPY,
+  DEMO_VOICE_PROMPTS,
+  parseVoiceBookingIntent,
+  speakText,
+  stopSpeaking,
+} from '../utils/voiceBooking';
+import { useLanguage } from '../context/LanguageContext';
 
 export function VoiceBookingModal({ isOpen, onClose, onApplyIntent }) {
-  const [selectedLang, setSelectedLang] = useState('en-IN');
+  const { currentLang } = useLanguage();
+  const [langOverride, setLangOverride] = useState(null);
+  const selectedLang = langOverride || LOCALE_BY_APP_LANG[currentLang] || 'en-IN';
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
-  const [parsedIntent, setParsedIntent] = useState(null);
+  const [interimTranscript, setInterimTranscript] = useState('');
   const [speechError, setSpeechError] = useState(null);
+  const [speechSupported] = useState(() =>
+    typeof window !== 'undefined'
+      ? Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
+      : false
+  );
+  const [speakingKey, setSpeakingKey] = useState(null); // 'summary' | `prompt-${idx}` | null
+  const [audioLevels, setAudioLevels] = useState([0.2, 0.35, 0.5, 0.3, 0.2]);
 
   const recognitionRef = useRef(null);
+  const audioStreamRef = useRef(null);
+  const audioCtxRef = useRef(null);
+  const rafRef = useRef(null);
+  const finalBufferRef = useRef('');
+  const shouldKeepListeningRef = useRef(false);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (SpeechRecognition) {
-        const recognition = new SpeechRecognition();
-        recognition.continuous = false;
-        recognition.interimResults = true;
-        recognition.lang = selectedLang;
+  const copy = VOICE_UI_COPY[selectedLang] || VOICE_UI_COPY['en-IN'];
 
-        recognition.onstart = () => {
-          setIsListening(true);
-          setSpeechError(null);
-        };
-
-        recognition.onresult = (event) => {
-          let currentTranscript = '';
-          for (let i = event.resultIndex; i < event.results.length; ++i) {
-            currentTranscript += event.results[i][0].transcript;
-          }
-          setTranscript(currentTranscript);
-          if (currentTranscript.trim()) {
-            const intent = parseVoiceBookingIntent(currentTranscript, selectedLang);
-            setParsedIntent(intent);
-          }
-        };
-
-        recognition.onerror = (event) => {
-          console.warn('Speech recognition error:', event.error);
-          setIsListening(false);
-          setSpeechError(`Audio notice: ${event.error}. You can also use the preset sample prompts below.`);
-        };
-
-        recognition.onend = () => {
-          setIsListening(false);
-        };
-
-        recognitionRef.current = recognition;
-      }
+  // Stop live microphone waveform monitor
+  const stopAudioMeter = useCallback(() => {
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
     }
+    if (audioStreamRef.current) {
+      audioStreamRef.current.getTracks().forEach((track) => track.stop());
+      audioStreamRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+    }
+    setAudioLevels([0.2, 0.35, 0.5, 0.3, 0.2]);
+  }, []);
 
-    return () => {
-      if (recognitionRef.current) {
+  // Start live microphone waveform monitor via Web Audio API
+  const startAudioMeter = useCallback(async () => {
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioStreamRef.current = stream;
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      const ctx = new AudioCtx();
+      audioCtxRef.current = ctx;
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 64;
+      source.connect(analyser);
+
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const update = () => {
+        analyser.getByteFrequencyData(data);
+        const slices = [2, 5, 9, 13, 17].map((idx) => {
+          const raw = (data[idx] || 0) / 255;
+          return Math.max(0.18, Math.min(1, raw * 1.4));
+        });
+        setAudioLevels(slices);
+        rafRef.current = requestAnimationFrame(update);
+      };
+      rafRef.current = requestAnimationFrame(update);
+    } catch {
+      // Non-fatal: SpeechRecognition may still run or handle permission denial itself
+    }
+  }, []);
+
+  // Stop speech recognition + audio meter + TTS cleanly
+  const stopAllAudio = useCallback(() => {
+    shouldKeepListeningRef.current = false;
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.onend = null;
+        recognitionRef.current.stop();
+      } catch {
         try {
           recognitionRef.current.abort();
-        } catch (e) {}
+        } catch {
+          // ignore
+        }
+      }
+      recognitionRef.current = null;
+    }
+    stopAudioMeter();
+    stopSpeaking();
+    setIsListening(false);
+    setInterimTranscript('');
+    setSpeakingKey(null);
+  }, [stopAudioMeter]);
+
+  // Cleanup audio when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      stopAllAudio();
+    }
+  }, [isOpen, stopAllAudio]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      stopAllAudio();
+    };
+  }, [stopAllAudio]);
+
+  // Close modal with Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        stopAllAudio();
+        onClose();
       }
     };
-  }, [selectedLang]);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose, stopAllAudio]);
+
+  // Derive parsed intent live whenever spoken/typed text or language changes
+  const combinedTranscript = [transcript, interimTranscript].filter(Boolean).join(' ').trim();
+  const parsedIntent = useMemo(
+    () => (combinedTranscript ? parseVoiceBookingIntent(combinedTranscript, selectedLang) : null),
+    [combinedTranscript, selectedLang]
+  );
 
   if (!isOpen) return null;
 
+  const startListening = () => {
+    const SpeechRecognition =
+      typeof window !== 'undefined'
+        ? window.SpeechRecognition || window.webkitSpeechRecognition
+        : null;
+
+    if (!SpeechRecognition) {
+      setSpeechError(copy.micUnavailable);
+      return;
+    }
+
+    stopSpeaking();
+    setSpeakingKey(null);
+    setSpeechError(null);
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      recognition.lang = selectedLang;
+
+      finalBufferRef.current = transcript.trim();
+      shouldKeepListeningRef.current = true;
+
+      recognition.onstart = () => {
+        setIsListening(true);
+        setSpeechError(null);
+        startAudioMeter();
+      };
+
+      recognition.onresult = (event) => {
+        let newFinals = '';
+        let newInterim = '';
+
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          const piece = event.results[i][0]?.transcript || '';
+          if (event.results[i].isFinal) {
+            newFinals += `${piece} `;
+          } else {
+            newInterim += piece;
+          }
+        }
+
+        if (newFinals.trim()) {
+          finalBufferRef.current = [finalBufferRef.current, newFinals.trim()]
+            .filter(Boolean)
+            .join(' ');
+          setTranscript(finalBufferRef.current);
+        }
+        setInterimTranscript(newInterim.trim());
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === 'aborted') return;
+
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          shouldKeepListeningRef.current = false;
+          setSpeechError(copy.micDenied);
+        } else if (event.error === 'audio-capture') {
+          shouldKeepListeningRef.current = false;
+          setSpeechError(copy.micUnavailable);
+        } else if (event.error === 'no-speech') {
+          setSpeechError(`${copy.micErrorPrefix} no-speech`);
+        } else {
+          setSpeechError(`${copy.micErrorPrefix} ${event.error}`);
+        }
+        setIsListening(false);
+        stopAudioMeter();
+      };
+
+      recognition.onend = () => {
+        setInterimTranscript('');
+        if (shouldKeepListeningRef.current) {
+          // Keep dictation active smoothly if browser auto-ends on silence
+          try {
+            recognition.start();
+            return;
+          } catch {
+            shouldKeepListeningRef.current = false;
+          }
+        }
+        setIsListening(false);
+        stopAudioMeter();
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch (err) {
+      shouldKeepListeningRef.current = false;
+      setIsListening(false);
+      stopAudioMeter();
+      setSpeechError(
+        err?.name === 'NotAllowedError'
+          ? copy.micDenied
+          : `${copy.micErrorPrefix} ${err?.message || 'unable to start microphone'}`
+      );
+    }
+  };
+
   const toggleListening = () => {
     if (isListening) {
-      recognitionRef.current?.stop();
-      setIsListening(false);
+      stopAllAudio();
     } else {
-      setTranscript('');
-      setParsedIntent(null);
-      setSpeechError(null);
-      try {
-        if (recognitionRef.current) {
-          recognitionRef.current.lang = selectedLang;
-          recognitionRef.current.start();
-        } else {
-          setSpeechError('Web Speech recognition not available in current environment. Please select a sample prompt below.');
-        }
-      } catch (err) {
-        console.error('Error starting recognition:', err);
-      }
+      startListening();
     }
+  };
+
+  const handleLanguageChange = (nextLang) => {
+    if (isListening) {
+      stopAllAudio();
+    } else {
+      stopSpeaking();
+      setSpeakingKey(null);
+    }
+    setLangOverride(nextLang);
+    setTranscript('');
+    setInterimTranscript('');
+    finalBufferRef.current = '';
+    setSpeechError(null);
+  };
+
+  const handleClear = () => {
+    if (isListening) stopAllAudio();
+    setTranscript('');
+    setInterimTranscript('');
+    finalBufferRef.current = '';
+    setSpeechError(null);
   };
 
   const handleSelectDemoPrompt = (promptText) => {
+    if (isListening) stopAllAudio();
+    finalBufferRef.current = promptText;
+    setInterimTranscript('');
     setTranscript(promptText);
-    const intent = parseVoiceBookingIntent(promptText, selectedLang);
-    setParsedIntent(intent);
+    setSpeechError(null);
   };
 
-  const handleApply = () => {
-    if (parsedIntent && onApplyIntent) {
-      onApplyIntent(parsedIntent);
-      onClose();
+  const handleSpeakToggle = (key, text, e) => {
+    if (e) e.stopPropagation();
+    if (speakingKey === key) {
+      stopSpeaking();
+      setSpeakingKey(null);
+      return;
     }
+
+    speakText(text, selectedLang, {
+      onStart: () => setSpeakingKey(key),
+      onEnd: () => setSpeakingKey(null),
+      onError: () => setSpeakingKey(null),
+    });
   };
+
+  const handleApply = (autoMatch = false) => {
+    if (!parsedIntent || !onApplyIntent) return;
+    stopAllAudio();
+    onApplyIntent(parsedIntent, { autoMatch });
+    onClose();
+  };
+
+  const confidencePercent = parsedIntent ? Math.round(parsedIntent.confidence * 100) : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          stopAllAudio();
+          onClose();
+        }
+      }}
+    >
       <div className="bg-white rounded-xl max-w-lg w-full p-5 shadow-xl border border-slate-200 flex flex-col max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-800">
+            <div
+              className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors ${
+                isListening
+                  ? 'bg-red-50 border-red-200 text-red-700'
+                  : 'bg-slate-100 border-slate-200 text-slate-800'
+              }`}
+            >
               <Mic className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Multilingual Voice Request</h3>
-              <p className="text-[11px] text-slate-500">Dictate repair request in English, हिन्दी, or मराठी</p>
+              <h3 className="text-base font-bold text-slate-900">{copy.title}</h3>
+              <p className="text-[11px] text-slate-500">{copy.subtitle}</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <button
+            onClick={() => {
+              stopAllAudio();
+              onClose();
+            }}
+            className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+            aria-label="Close voice modal"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -118,17 +362,14 @@ export function VoiceBookingModal({ isOpen, onClose, onApplyIntent }) {
         {/* Language Tabs */}
         <div className="mt-3">
           <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
-            Spoken Language:
+            {copy.languageLabel}
           </label>
           <div className="grid grid-cols-3 gap-2">
             {SUPPORTED_VOICE_LANGUAGES.map((lang) => (
               <button
                 key={lang.code}
-                onClick={() => {
-                  setSelectedLang(lang.code);
-                  setTranscript('');
-                  setParsedIntent(null);
-                }}
+                type="button"
+                onClick={() => handleLanguageChange(lang.code)}
                 className={`py-1.5 px-2 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1 transition-colors ${
                   selectedLang === lang.code
                     ? 'bg-slate-900 text-white border-slate-900'
@@ -142,119 +383,250 @@ export function VoiceBookingModal({ isOpen, onClose, onApplyIntent }) {
           </div>
         </div>
 
-        {/* Microphone Box */}
-        <div className="my-4 flex flex-col items-center justify-center py-5 bg-slate-50 rounded-xl border border-slate-200">
+        {/* Microphone Capture Box */}
+        <div className="my-4 flex flex-col items-center justify-center py-5 px-3 bg-slate-50 rounded-xl border border-slate-200">
           <button
+            type="button"
             onClick={toggleListening}
-            className={`w-14 h-14 rounded-full flex items-center justify-center transition-colors shadow-xs ${
+            className={`w-14 h-14 rounded-full flex items-center justify-center transition-all shadow-xs ${
               isListening
-                ? 'bg-red-700 text-white ring-2 ring-red-300'
-                : 'bg-slate-900 text-white hover:bg-slate-800'
+                ? 'bg-red-700 hover:bg-red-800 text-white ring-4 ring-red-200 scale-105'
+                : 'bg-slate-900 text-white hover:bg-slate-800 active:scale-95'
             }`}
+            aria-label={isListening ? 'Stop listening' : 'Start listening'}
           >
             {isListening ? <MicOff className="w-6 h-6" /> : <Mic className="w-6 h-6" />}
           </button>
 
           {isListening ? (
-            <div className="flex items-center gap-1 mt-3 h-7">
-              <div className="w-1 bg-slate-800 rounded-full wave-bar"></div>
-              <div className="w-1 bg-slate-700 rounded-full wave-bar"></div>
-              <div className="w-1 bg-slate-600 rounded-full wave-bar"></div>
-              <div className="w-1 bg-slate-700 rounded-full wave-bar"></div>
-              <div className="w-1 bg-slate-800 rounded-full wave-bar"></div>
+            <div className="flex flex-col items-center mt-3 gap-1.5">
+              <div className="flex items-end gap-1.5 h-7">
+                {audioLevels.map((lvl, idx) => (
+                  <div
+                    key={idx}
+                    className="w-1.5 bg-red-600 rounded-full transition-all duration-75"
+                    style={{ height: `${Math.round(lvl * 28)}px` }}
+                  />
+                ))}
+              </div>
+              <span className="text-[11px] font-semibold text-red-700">{copy.listening}</span>
             </div>
           ) : (
-            <p className="text-[11px] font-medium text-slate-500 mt-2.5">
-              Click microphone to speak or choose a sample prompt
+            <p className="text-[11px] font-medium text-slate-500 mt-2.5 text-center">
+              {speechSupported ? copy.tapToSpeak : copy.micUnavailable}
             </p>
           )}
 
           {speechError && (
-            <p className="text-[10px] text-amber-700 mt-1.5 text-center px-3">
-              {speechError}
+            <div className="mt-2.5 flex items-start gap-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 max-w-full">
+              <AlertCircle className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <span className="leading-snug">{speechError}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Live Editable Transcript Box */}
+        <div className="mb-3">
+          <div className="flex items-center justify-between mb-1">
+            <label
+              htmlFor="voice-transcript-input"
+              className="text-[10px] font-bold text-slate-500 uppercase tracking-wider"
+            >
+              {copy.spokenInputLabel}
+            </label>
+            {combinedTranscript && (
+              <button
+                type="button"
+                onClick={handleClear}
+                className="text-[10px] font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1"
+              >
+                <RotateCcw className="w-3 h-3" />
+                {copy.clear}
+              </button>
+            )}
+          </div>
+          <textarea
+            id="voice-transcript-input"
+            rows={2}
+            value={transcript}
+            onChange={(e) => {
+              finalBufferRef.current = e.target.value;
+              setInterimTranscript('');
+              setTranscript(e.target.value);
+            }}
+            placeholder={copy.placeholder}
+            className="w-full p-2.5 text-xs rounded-lg bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-800"
+          />
+          {interimTranscript && (
+            <p className="mt-1 text-[11px] text-slate-500 italic px-1">
+              …{interimTranscript}
             </p>
           )}
         </div>
 
-        {/* Transcript */}
-        {transcript && (
-          <div className="mb-3 p-3 rounded-lg bg-slate-100 border border-slate-200 text-xs">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">
-              Spoken Input:
-            </span>
-            <p className="font-medium text-slate-800 italic">"{transcript}"</p>
-          </div>
-        )}
-
-        {/* Intent Extracted */}
-        {parsedIntent && (
+        {/* Extracted Intent Preview */}
+        {parsedIntent ? (
           <div className="mb-3 p-3.5 rounded-lg bg-slate-50 border border-slate-300">
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center justify-between mb-2 gap-2">
               <span className="text-xs font-bold text-slate-900 flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-slate-700" />
-                Parsed Information:
+                {copy.parsedTitle}
               </span>
-              <span className="text-[10px] bg-slate-200 text-slate-800 px-2 py-0.2 rounded font-semibold">
-                94% Match Confidence
-              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={(e) =>
+                    handleSpeakToggle('summary', copy.speakSummary(parsedIntent), e)
+                  }
+                  className="text-[10px] font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 rounded px-1.5 py-0.5 flex items-center gap-1 transition-colors"
+                  title={copy.listenSummary}
+                >
+                  {speakingKey === 'summary' ? (
+                    <>
+                      <Square className="w-2.5 h-2.5 fill-current" />
+                      {copy.stopAudio}
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="w-3 h-3" />
+                      {copy.listenSummary}
+                    </>
+                  )}
+                </button>
+                <span
+                  className={`text-[10px] px-2 py-0.5 rounded font-semibold ${
+                    parsedIntent.hasServiceMatch
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {confidencePercent}% {copy.confidenceSuffix}
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="p-2 bg-white rounded border border-slate-200">
-                <span className="text-slate-400 text-[10px] block">Service:</span>
+                <span className="text-slate-400 text-[10px] block">{copy.serviceLabel}</span>
                 <span className="font-bold text-slate-800">{parsedIntent.serviceName}</span>
               </div>
               <div className="p-2 bg-white rounded border border-slate-200">
-                <span className="text-slate-400 text-[10px] block">Urgency:</span>
-                <span className={`font-bold ${parsedIntent.isEmergency ? 'text-red-700' : 'text-slate-800'}`}>
-                  {parsedIntent.isEmergency ? 'Emergency Priority' : 'Normal Request'}
+                <span className="text-slate-400 text-[10px] block">{copy.urgencyLabel}</span>
+                <span
+                  className={`font-bold ${
+                    parsedIntent.isEmergency ? 'text-red-700' : 'text-slate-800'
+                  }`}
+                >
+                  {parsedIntent.isEmergency ? copy.emergencyText : copy.normalText}
                 </span>
               </div>
-              <div className="p-2 bg-white rounded border border-slate-200 col-span-2">
-                <span className="text-slate-400 text-[10px] block">Ward Locality:</span>
-                <span className="font-bold text-slate-800">{parsedIntent.neighborhood}, Pimpri Zone</span>
+              <div className="p-2 bg-white rounded border border-slate-200">
+                <span className="text-slate-400 text-[10px] block">{copy.localityLabel}</span>
+                <span className="font-bold text-slate-800">
+                  {parsedIntent.neighborhood}, {copy.localitySuffix}
+                </span>
+                {!parsedIntent.neighborhoodDetected && (
+                  <span className="text-[10px] text-slate-400 block mt-0.5">
+                    {copy.localityDefaultNote}
+                  </span>
+                )}
+              </div>
+              <div className="p-2 bg-white rounded border border-slate-200">
+                <span className="text-slate-400 text-[10px] block flex items-center gap-1">
+                  <Clock className="w-2.5 h-2.5" />
+                  {copy.timeLabel}
+                </span>
+                <span className="font-bold text-slate-800">
+                  {parsedIntent.preferredTimeLabel || '18:30'}
+                </span>
               </div>
             </div>
+
+            {!parsedIntent.hasServiceMatch && (
+              <p className="text-[10px] text-amber-700 mt-2">{copy.noMatchHint}</p>
+            )}
           </div>
-        )}
+        ) : null}
 
         {/* Preset Sample Prompts */}
         <div>
           <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
-            Sample Voice Prompts:
+            {copy.sampleTitle}
           </span>
           <div className="space-y-1">
-            {(DEMO_VOICE_PROMPTS[selectedLang] || []).map((prompt, i) => (
-              <button
-                key={i}
-                onClick={() => handleSelectDemoPrompt(prompt.text)}
-                className="w-full text-left p-2 rounded-lg border border-slate-200 hover:border-slate-400 hover:bg-slate-50 text-xs transition-colors flex items-center justify-between group"
-              >
-                <div>
-                  <span className="font-semibold text-slate-900 block">{prompt.label}</span>
-                  <span className="text-slate-500 text-[11px] line-clamp-1">{prompt.text}</span>
+            {(DEMO_VOICE_PROMPTS[selectedLang] || []).map((prompt, i) => {
+              const pKey = `prompt-${i}`;
+              const isPlaying = speakingKey === pKey;
+              return (
+                <div
+                  key={pKey}
+                  onClick={() => handleSelectDemoPrompt(prompt.text)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleSelectDemoPrompt(prompt.text);
+                    }
+                  }}
+                  className="w-full text-left p-2 rounded-lg border border-slate-200 hover:border-slate-400 hover:bg-slate-50 text-xs transition-colors flex items-center justify-between gap-2 group cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <span className="font-semibold text-slate-900 block">{prompt.label}</span>
+                    <span className="text-slate-500 text-[11px] line-clamp-1">{prompt.text}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => handleSpeakToggle(pKey, prompt.text, e)}
+                    className={`p-1.5 rounded-md border flex-shrink-0 transition-colors ${
+                      isPlaying
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-500 border-slate-200 hover:text-slate-900 hover:border-slate-400'
+                    }`}
+                    title={isPlaying ? copy.stopAudio : copy.listenSummary}
+                    aria-label={isPlaying ? copy.stopAudio : `Play ${prompt.label}`}
+                  >
+                    {isPlaying ? (
+                      <Square className="w-3 h-3 fill-current" />
+                    ) : (
+                      <Volume2 className="w-3.5 h-3.5" />
+                    )}
+                  </button>
                 </div>
-                <Volume2 className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-700 flex-shrink-0" />
-              </button>
-            ))}
+              );
+            })}
           </div>
         </div>
 
         {/* Footer Actions */}
-        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+        <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
           <button
-            onClick={onClose}
-            className="px-3.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-800"
+            type="button"
+            onClick={() => {
+              stopAllAudio();
+              onClose();
+            }}
+            className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-800"
           >
-            Cancel
+            {copy.cancel}
           </button>
           <button
+            type="button"
             disabled={!parsedIntent}
-            onClick={handleApply}
-            className="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed border border-slate-900 shadow-xs flex items-center gap-1.5"
+            onClick={() => handleApply(false)}
+            className="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed border border-slate-300 shadow-2xs flex items-center gap-1.5"
           >
             <Check className="w-3.5 h-3.5" />
-            Apply to Request Form
+            {copy.applyForm}
+          </button>
+          <button
+            type="button"
+            disabled={!parsedIntent}
+            onClick={() => handleApply(true)}
+            className="px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed border border-slate-900 shadow-xs flex items-center gap-1.5"
+          >
+            <span>{copy.autoAllocate}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>

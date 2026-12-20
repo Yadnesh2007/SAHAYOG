@@ -1,10 +1,13 @@
 import React from 'react';
 import { Calendar, CheckCircle, ArrowRight, Wind, Wrench, Zap } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export function MaintenanceReminderCard({ reminder }) {
   const { bookMaintenanceReminder } = useAppState();
+  const { t, getReminderText } = useLanguage();
 
+  const localized = getReminderText(reminder);
   const isScheduled = reminder.status === 'SCHEDULED';
 
   const getServiceIcon = (name) => {
@@ -31,8 +34,8 @@ export function MaintenanceReminderCard({ reminder }) {
             <Icon className="w-4 h-4" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-slate-900 leading-tight">{reminder.title}</h4>
-            <p className="text-[11px] text-slate-500 mt-0.5">{reminder.serviceName}</p>
+            <h4 className="text-xs font-bold text-slate-900 leading-tight">{localized.localizedTitle}</h4>
+            <p className="text-[11px] text-slate-500 mt-0.5">{localized.localizedServiceName}</p>
           </div>
         </div>
 
@@ -40,7 +43,7 @@ export function MaintenanceReminderCard({ reminder }) {
           {isScheduled ? (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
               <CheckCircle className="w-3 h-3 text-slate-600" />
-              Scheduled
+              {t('maintenance.scheduled')}
             </span>
           ) : (
             <span
@@ -51,31 +54,31 @@ export function MaintenanceReminderCard({ reminder }) {
               }`}
             >
               <Calendar className="w-3 h-3" />
-              Due in {reminder.daysRemaining} days
+              {t('maintenance.dueIn', { days: reminder.daysRemaining })}
             </span>
           )}
         </div>
       </div>
 
       <p className="text-[11px] text-slate-600 mb-3 bg-slate-50 p-2.5 rounded-lg border border-slate-200/80 leading-relaxed">
-        {reminder.recommendedAction}
+        {localized.localizedAction}
       </p>
 
       <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
         <span className="text-slate-500 text-[11px]">
-          Est. Cost: <strong className="text-slate-900 font-bold">₹{reminder.estimatedCost}</strong>
+          {t('maintenance.estCost')} <strong className="text-slate-900 font-bold">₹{reminder.estimatedCost}</strong>
         </span>
 
         {isScheduled ? (
           <span className="text-slate-700 font-semibold text-xs flex items-center gap-1">
-            Confirmed on Calendar
+            {t('maintenance.confirmed')}
           </span>
         ) : (
           <button
             onClick={() => bookMaintenanceReminder(reminder.id)}
             className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs border border-slate-900 shadow-xs flex items-center gap-1.5 transition-colors"
           >
-            <span>Schedule Service</span>
+            <span>{t('maintenance.scheduleBtn')}</span>
             <ArrowRight className="w-3 h-3" />
           </button>
         )}

@@ -15,8 +15,11 @@ import {
   Zap
 } from 'lucide-react';
 
+import { useLanguage } from '../context/LanguageContext';
+
 export function WorkTimeline({ booking, onAdvanceStatus }) {
   const [isExpanded, setIsExpanded] = useState(true);
+  const { t, getServiceNameByRaw, getNeighborhoodLabel } = useLanguage();
 
   if (!booking) return null;
 
@@ -38,68 +41,73 @@ export function WorkTimeline({ booking, onAdvanceStatus }) {
   const isEmergency = booking.priority === 'EMERGENCY';
   const activeWorker = booking.status === 'REASSIGNED' ? booking.backupWorker : booking.primaryWorker;
 
+  const localizedService = getServiceNameByRaw(booking.serviceName);
+  const localizedArea = getNeighborhoodLabel(booking.neighborhood, booking.neighborhood);
+
   const STAGES = [
     {
       id: 0,
-      title: 'Service Request Initiated',
-      subtitle: `${booking.bookingDate || 'Today'} at ${booking.bookingTime || '18:30'}`,
-      description: `Citizen submitted request for ${booking.serviceName} in ${booking.neighborhood}.`,
+      title: t('timeline.s0Title'),
+      subtitle: `${booking.bookingDate || 'Today'} • ${booking.bookingTime || '18:30'}`,
+      description: t('timeline.s0Desc', { service: localizedService, area: localizedArea }),
       icon: Clock,
-      detail: `Reported issue: "${booking.problemDescription}". Priority: ${isEmergency ? 'Emergency Rapid Dispatch' : 'Standard Scheduled'}.`
+      detail: `${booking.problemDescription}`
     },
     {
       id: 1,
-      title: 'Multi-Factor Allocation Computed',
-      subtitle: 'Algorithmic Matching Engine',
-      description: `Primary candidate ${booking.primaryWorker?.name} allocated (${booking.matchingScore || 94}% score). Standby backup ${booking.backupWorker?.name} locked.`,
+      title: t('timeline.s1Title'),
+      subtitle: t('timeline.s1Sub'),
+      description: t('timeline.s1Desc', {
+        primary: booking.primaryWorker?.name || '',
+        score: booking.matchingScore || 94,
+        backup: booking.backupWorker?.name || '',
+      }),
       icon: Zap,
-      detail: `Weighted criteria: Competency (40%) + Proximity (25%) + Readiness (15%) + Citizen Rating (10%) + Fair Workload (10%).`
+      detail: ''
     },
     {
       id: 2,
-      title: booking.status === 'REASSIGNED' ? 'Standby Backup Activated' : 'Technician Confirmed & En Route',
-      subtitle: `ETA: ~${booking.etaMinutes || 12} minutes`,
-      description: `${activeWorker?.name} confirmed assignment and dispatched with mobile tool kit.`,
+      title: booking.status === 'REASSIGNED' ? t('timeline.s2TitleReassigned') : t('timeline.s2TitleAccepted'),
+      subtitle: t('timeline.s2Sub', { mins: booking.etaMinutes || 12 }),
+      description: t('timeline.s2Desc', { name: activeWorker?.name || '' }),
       icon: MapPin,
-      detail: booking.status === 'REASSIGNED' 
-        ? `Primary worker conflict detected. System executed zero-downtime failover to backup worker ${booking.backupWorker?.name}.`
-        : `Technician verified route via PCMC live ward map.`
+      detail: ''
     },
     {
       id: 3,
-      title: 'Premises Inspection & Work in Progress',
-      subtitle: 'Safety protocols active',
-      description: `Technician arrived at premises. Diagnostic test run and repair commenced.`,
+      title: t('timeline.s3Title'),
+      subtitle: t('timeline.s3Sub'),
+      description: t('timeline.s3Desc'),
       icon: Wrench,
-      detail: `Protective insulation verified. Materials recorded to cooperative audit log.`
+      detail: ''
     },
     {
       id: 4,
-      title: 'Work Completed & Digital Proof Uploaded',
-      subtitle: 'Verification Pending',
-      description: `Before and After photographic proof logged with municipal geostamp.`,
+      title: t('timeline.s4Title'),
+      subtitle: t('timeline.s4Sub'),
+      description: t('timeline.s4Desc'),
       icon: Camera,
-      detail: booking.proof 
-        ? `Materials used: ${booking.proof.materialsUsed}. Notes: ${booking.proof.workerNotes}`
-        : `Pre-repair and post-repair images uploaded to decentralized registry.`
+      detail: booking.proof
+        ? `${booking.proof.materialsUsed} • ${booking.proof.workerNotes}`
+        : ''
     },
     {
       id: 5,
-      title: 'Citizen Sign-off & Quality Rating',
-      subtitle: '30-Day Cooperative Warranty',
-      description: booking.rating 
-        ? `Citizen verified work and awarded ${booking.rating.stars}⭐ (${booking.rating.tag}).`
-        : `Citizen inspection in progress. Sign-off required to finalize ledger.`,
+      title: t('timeline.s5Title'),
+      subtitle: t('timeline.s5Sub'),
+      description: booking.rating
+        ? t('timeline.s5DescDone', { stars: booking.rating.stars, tag: booking.rating.tag })
+        : t('timeline.s5DescPending'),
       icon: Star,
-      detail: booking.rating?.review || 'Work inspection pending citizen digital signature.'
+      detail: booking.rating?.review || ''
     },
     {
       id: 6,
-      title: 'Settled & Cooperative Balanced',
-      subtitle: 'Closed & Re-indexed',
-      description: `Direct payment credited (₹${booking.estimatedPrice}). Workload quota re-balanced.`,
+      title: t('timeline.s6Title'),
+      subtitle: t('timeline.s6Sub'),
+      description: t('timeline.s6Desc', { price: booking.estimatedPrice }),
       icon: Scale,
-      detail: `Anti-burnout algorithm updated worker daily quota: ${activeWorker?.current_workload || 2} jobs today.`
+      detail: ''
     }
   ];
 
@@ -117,21 +125,21 @@ export function WorkTimeline({ booking, onAdvanceStatus }) {
           <div>
             <div className="flex items-center gap-2">
               <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
-                Work Lifecycle Timeline
+                {t('timeline.title')}
               </h4>
               <span className="text-[10px] font-semibold px-2 py-0.2 rounded bg-slate-200 text-slate-800">
-                Stage {Math.min(currentIndex + 1, 7)} of 7
+                {t('timeline.stageBadge', { curr: Math.min(currentIndex + 1, 7) })}
               </span>
             </div>
             <p className="text-[11px] text-slate-500">
-              Traceable end-to-end milestone log for Booking #{booking.id}
+              {t('timeline.subtitle', { id: booking.id })}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 text-slate-500 text-xs">
           <span className="hidden sm:inline text-[11px] font-medium">
-            {isExpanded ? 'Collapse' : 'Expand Timeline'}
+            {isExpanded ? t('timeline.collapse') : t('timeline.expand')}
           </span>
           {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </div>
