@@ -16,6 +16,7 @@ import {
   downloadBookingReceiptPdf,
   downloadBookingReceiptTxt,
 } from '../utils/exportReceipt';
+import { formatCurrencyAmount } from '../utils/billSplitter';
 
 export function ReceiptModal({ isOpen, onClose, booking }) {
   const { t, currentLang, getServiceNameByRaw, getNeighborhoodLabel } = useLanguage();
@@ -33,6 +34,11 @@ export function ReceiptModal({ isOpen, onClose, booking }) {
     ? booking.splitShares
     : [];
   const ratingNotes = booking.rating?.review || booking.rating?.comment || '';
+  const billBreakdown =
+    booking.billBreakdown && typeof booking.billBreakdown === 'object'
+      ? booking.billBreakdown
+      : null;
+  const totalPayable = billBreakdown?.totalAmount ?? booking.estimatedPrice ?? 0;
   const proofStatus = booking.proof
     ? booking.proof.verifiedByCustomer || booking.status === 'RATED'
       ? 'VERIFIED'
@@ -51,6 +57,14 @@ export function ReceiptModal({ isOpen, onClose, booking }) {
     issueLabel: t('customer.receipt.issueLabel'),
     chargeLabel: t('customer.receipt.chargeLabel'),
     splitTitle: t('customer.receipt.splitTitle'),
+    breakdownTitle: t('bill.breakdownTitle'),
+    serviceChargesLabel: t('bill.serviceChargesLabel'),
+    toolsChargesLabel: t('bill.toolsChargesLabel'),
+    travellingChargesLabel: t('bill.travellingChargesLabel'),
+    subtotalLabel: t('bill.subtotalLabel'),
+    taxAmountLabel: billBreakdown
+      ? t('bill.taxAmountLabel', { rate: billBreakdown.taxPercent ?? 0 })
+      : t('bill.taxLabel'),
     ratingTitle: t('customer.receipt.ratingTitle'),
     proofTitle: t('customer.receipt.proofTitle'),
     footerNote: t('customer.receipt.footerNote'),
@@ -204,6 +218,46 @@ export function ReceiptModal({ isOpen, onClose, booking }) {
             </div>
           )}
 
+          {billBreakdown && (
+            <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                {receiptLabels.breakdownTitle}
+              </div>
+              <div className="space-y-1 text-slate-700 dark:text-slate-300">
+                <div className="flex items-center justify-between">
+                  <span>{receiptLabels.serviceChargesLabel}</span>
+                  <span className="font-mono tabular-nums">
+                    ₹{formatCurrencyAmount(billBreakdown.serviceCharges)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>{receiptLabels.toolsChargesLabel}</span>
+                  <span className="font-mono tabular-nums">
+                    ₹{formatCurrencyAmount(billBreakdown.toolsCharges)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>{receiptLabels.travellingChargesLabel}</span>
+                  <span className="font-mono tabular-nums">
+                    ₹{formatCurrencyAmount(billBreakdown.travellingCharges)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-1 border-t border-slate-200/80 dark:border-slate-700 font-semibold">
+                  <span>{receiptLabels.subtotalLabel}</span>
+                  <span className="font-mono tabular-nums">
+                    ₹{formatCurrencyAmount(billBreakdown.subtotal)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>{receiptLabels.taxAmountLabel}</span>
+                  <span className="font-mono tabular-nums">
+                    ₹{formatCurrencyAmount(billBreakdown.taxAmount)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
           {splitShares.length > 0 && (
             <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
@@ -216,7 +270,7 @@ export function ReceiptModal({ isOpen, onClose, booking }) {
                       {s.name || s.flat || s.label || `Member ${idx + 1}`}
                     </span>
                     <span className="font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                      ₹{s.share ?? s.amount ?? 0}
+                      ₹{formatCurrencyAmount(s.share ?? s.amount ?? 0)}
                     </span>
                   </div>
                 ))}
@@ -239,7 +293,7 @@ export function ReceiptModal({ isOpen, onClose, booking }) {
           <div className="pt-3 border-t-2 border-slate-900 dark:border-slate-200 flex items-center justify-between">
             <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{receiptLabels.chargeLabel}</span>
             <span className="text-xl font-extrabold font-mono text-slate-900 dark:text-slate-100 tabular-nums">
-              ₹{booking.estimatedPrice ?? 0}
+              ₹{formatCurrencyAmount(totalPayable)}
             </span>
           </div>
         </div>

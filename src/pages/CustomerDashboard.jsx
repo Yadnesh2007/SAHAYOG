@@ -577,12 +577,13 @@ export function CustomerDashboard({ onNavigateToBook, onSelectService, onOpenCha
 
       {/* Bill Splitting Modal */}
       <BillSplitModal
+        key={activeSplitBooking?.id || 'bill-split-modal'}
         isOpen={Boolean(activeSplitBooking)}
         onClose={() => setActiveSplitBooking(null)}
         booking={activeSplitBooking}
-        onSaveSplit={(splitShares) => {
+        onSaveSplit={(splitShares, billBreakdown) => {
           if (activeSplitBooking) {
-            splitBookingBill(activeSplitBooking.id, splitShares);
+            splitBookingBill(activeSplitBooking.id, splitShares, billBreakdown);
           }
         }}
       />

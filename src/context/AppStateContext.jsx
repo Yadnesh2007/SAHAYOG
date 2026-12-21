@@ -398,13 +398,14 @@ export function AppStateProvider({ children }) {
   };
 
   // 7. BILL SPLITTING ACTION
-  const splitBookingBill = (bookingId, splitDetails) => {
+  const splitBookingBill = (bookingId, splitDetails, billBreakdown = null) => {
     setBookings(prev =>
       prev.map(b => {
         if (b.id === bookingId) {
           return {
             ...b,
             billSplit: splitDetails,
+            ...(billBreakdown ? { billBreakdown } : {}),
           };
         }
         return b;

@@ -11,7 +11,12 @@ import {
   interpolateCoordinates,
 } from '../src/utils/distance.js';
 import { rankWorkersForBooking, getBusyWorkerIds } from '../src/utils/matchingAlgorithm.js';
-import { calculateEqualSplit, generateUpiDeepLink } from '../src/utils/billSplitter.js';
+import {
+  calculateEqualSplit,
+  generateUpiDeepLink,
+  getDefaultBillBreakdown,
+  calculateBillBreakdown,
+} from '../src/utils/billSplitter.js';
 import {
   SAHAYOG_WHATSAPP_NUMBER,
   sanitizePhoneDigits,
@@ -219,6 +224,66 @@ test('generateUpiDeepLink creates valid INR UPI URI', () => {
   assert.ok(link.startsWith('upi://pay?pa=sahayog@sbi'));
   assert.ok(link.includes('am=450.00'));
   assert.ok(link.includes('cu=INR'));
+});
+
+test('getDefaultBillBreakdown and calculateBillBreakdown handle service, tools, travelling, and tax cleanly', () => {
+  const defaults = getDefaultBillBreakdown({
+    estimatedPrice: 450,
+    priority: 'EMERGENCY',
+    proof: { materialsUsed: '16A Socket + Cable (₹180)' },
+  });
+  assert.equal(defaults.serviceCharges, 450);
+  assert.equal(defaults.toolsCharges, 180);
+  assert.equal(defaults.travellingCharges, 60);
+  assert.equal(defaults.taxPercent, 5);
+
+  const calc = calculateBillBreakdown({
+    serviceCharges: 500,
+    toolsCharges: 150,
+    travellingCharges: 50,
+    taxPercent: 18,
+  });
+  assert.equal(calc.subtotal, 700);
+  assert.equal(calc.taxAmount, 126);
+  assert.equal(calc.totalAmount, 826);
+
+  const clamped = calculateBillBreakdown({
+    serviceCharges: -100,
+    toolsCharges: -20,
+    travellingCharges: 'abc',
+    taxPercent: 45,
+  });
+  assert.equal(clamped.serviceCharges, 0);
+  assert.equal(clamped.toolsCharges, 0);
+  assert.equal(clamped.travellingCharges, 0);
+  assert.equal(clamped.taxPercent, 28);
+  assert.equal(clamped.totalAmount, 0);
+
+  // Verify itemized breakdown surfaces in both TXT and HTML receipts
+  const txt = buildReceiptText({
+    id: 'b-item-01',
+    serviceName: 'Electrical Repair',
+    estimatedPrice: 500,
+    billBreakdown: calc,
+    billSplit: calculateEqualSplit(calc.totalAmount, [{ name: 'A' }, { name: 'B' }]),
+  });
+  assert.ok(txt.includes('Service Charges     : ₹500'));
+  assert.ok(txt.includes('Tools & Materials   : ₹150'));
+  assert.ok(txt.includes('Travelling Charges  : ₹50'));
+  assert.ok(txt.includes('Tax / GST (18%)     : ₹126'));
+  assert.ok(txt.includes('Total Payable (INR): ₹826'));
+
+  const html = buildReceiptHtml({
+    id: 'b-item-01',
+    serviceName: 'Electrical Repair',
+    estimatedPrice: 500,
+    billBreakdown: calc,
+  });
+  assert.ok(html.includes('Service Charges'));
+  assert.ok(html.includes('Tools &amp; Materials'));
+  assert.ok(html.includes('Travelling Charges'));
+  assert.ok(html.includes('Tax / GST (18%)'));
+  assert.ok(html.includes('₹826'));
 });
 
 // 4. WhatsApp deep link helpers

@@ -48,6 +48,20 @@ function getSplitRows(booking) {
   return [];
 }
 
+function getBillBreakdown(booking) {
+  return booking?.billBreakdown && typeof booking.billBreakdown === 'object'
+    ? booking.billBreakdown
+    : null;
+}
+
+function getTotalPayable(booking) {
+  const breakdown = getBillBreakdown(booking);
+  if (breakdown && Number.isFinite(Number(breakdown.totalAmount))) {
+    return Number(breakdown.totalAmount);
+  }
+  return Number(booking?.estimatedPrice ?? 0);
+}
+
 function getWorker(booking) {
   return booking?.status === 'REASSIGNED' ? booking.backupWorker : booking?.primaryWorker;
 }
@@ -171,6 +185,22 @@ export function buildReceiptText(booking, labels = {}) {
     }
   }
 
+  const billBreakdown = getBillBreakdown(booking);
+  const totalPayable = getTotalPayable(booking);
+
+  if (billBreakdown) {
+    const breakdownTitle = labels.breakdownTitle || 'Itemized Charges';
+    rows.push(
+      sub,
+      breakdownTitle.toUpperCase(),
+      `  Service Charges     : ₹${billBreakdown.serviceCharges ?? 0}`,
+      `  Tools & Materials   : ₹${billBreakdown.toolsCharges ?? 0}`,
+      `  Travelling Charges  : ₹${billBreakdown.travellingCharges ?? 0}`,
+      `  Subtotal            : ₹${billBreakdown.subtotal ?? 0}`,
+      `  Tax / GST (${billBreakdown.taxPercent ?? 0}%)     : ₹${billBreakdown.taxAmount ?? 0}`
+    );
+  }
+
   if (splitShares.length > 0) {
     rows.push(sub, splitTitle.toUpperCase());
     splitShares.forEach((share) => {
@@ -189,7 +219,7 @@ export function buildReceiptText(booking, labels = {}) {
 
   rows.push(
     line,
-    `${chargeLabel}: ₹${booking.estimatedPrice ?? 0}`,
+    `${chargeLabel}: ₹${totalPayable}`,
     line,
     `Generated: ${labels.generatedAt || new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`,
     ''
@@ -279,6 +309,24 @@ export function buildReceiptHtml(booking, labels = {}) {
     'Zero middleman deductions. Cooperative transparent billing ledger.';
   const printHint =
     labels.printHint || 'Open this file in any browser and use Ctrl/Cmd+P to save as PDF.';
+
+  const billBreakdown = getBillBreakdown(booking);
+  const totalPayable = getTotalPayable(booking);
+  const breakdownSection = billBreakdown
+    ? `
+      <section class="card">
+        <h2>${escapeHtml(labels.breakdownTitle || 'Itemized Charges')}</h2>
+        <table>
+          <tbody>
+            <tr><td>Service Charges</td><td class="num">₹${escapeHtml(billBreakdown.serviceCharges ?? 0)}</td></tr>
+            <tr><td>Tools &amp; Materials</td><td class="num">₹${escapeHtml(billBreakdown.toolsCharges ?? 0)}</td></tr>
+            <tr><td>Travelling Charges</td><td class="num">₹${escapeHtml(billBreakdown.travellingCharges ?? 0)}</td></tr>
+            <tr><td><strong>Subtotal</strong></td><td class="num">₹${escapeHtml(billBreakdown.subtotal ?? 0)}</td></tr>
+            <tr><td>Tax / GST (${escapeHtml(billBreakdown.taxPercent ?? 0)}%)</td><td class="num">₹${escapeHtml(billBreakdown.taxAmount ?? 0)}</td></tr>
+          </tbody>
+        </table>
+      </section>`
+    : '';
 
   const splitShares = getSplitRows(booking);
   const splitSection =
@@ -406,12 +454,13 @@ export function buildReceiptHtml(booking, labels = {}) {
 
     ${dispatchBanner}
     ${proofSection}
+    ${breakdownSection}
     ${splitSection}
     ${ratingSection}
 
     <div class="total-row">
       <span class="total-label">${escapeHtml(chargeLabel)}</span>
-      <span class="total-amount">₹${escapeHtml(booking.estimatedPrice ?? 0)}</span>
+      <span class="total-amount">₹${escapeHtml(totalPayable)}</span>
     </div>
 
     <footer>
@@ -751,6 +800,33 @@ export async function downloadBookingReceiptPdf(booking, labels = {}) {
 
   let nextY = (doc.lastAutoTable?.finalY || 280) + 20;
 
+  // Optional Itemized Charge Breakdown
+  const billBreakdown = getBillBreakdown(booking);
+  if (billBreakdown) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(15, 23, 42);
+    doc.text('Itemized Charges', 40, nextY);
+
+    autoTable(doc, {
+      startY: nextY + 8,
+      margin: { left: 40, right: 40 },
+      theme: 'striped',
+      head: [['Charge Item', 'Amount (INR)']],
+      body: [
+        ['Service Charges', asciiCurrency(billBreakdown.serviceCharges ?? 0)],
+        ['Tools & Materials', asciiCurrency(billBreakdown.toolsCharges ?? 0)],
+        ['Travelling Charges', asciiCurrency(billBreakdown.travellingCharges ?? 0)],
+        ['Subtotal', asciiCurrency(billBreakdown.subtotal ?? 0)],
+        [`Tax / GST (${billBreakdown.taxPercent ?? 0}%)`, asciiCurrency(billBreakdown.taxAmount ?? 0)],
+      ],
+      headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontSize: 9.5 },
+      bodyStyles: { fontSize: 9.5, textColor: [15, 23, 42] },
+      columnStyles: { 1: { halign: 'right', fontStyle: 'bold' } },
+    });
+    nextY = (doc.lastAutoTable?.finalY || nextY) + 20;
+  }
+
   // Optional Bill Split Breakdown
   const splitShares = getSplitRows(booking);
   if (splitShares.length > 0) {
@@ -810,7 +886,7 @@ export async function downloadBookingReceiptPdf(booking, labels = {}) {
   doc.text('Total Payable (Cooperative Rate)', 56, nextY + 31);
   doc.setFontSize(18);
   doc.setTextColor(15, 23, 42);
-  doc.text(asciiCurrency(booking.estimatedPrice ?? 0), pageWidth - 56, nextY + 32, { align: 'right' });
+  doc.text(asciiCurrency(getTotalPayable(booking)), pageWidth - 56, nextY + 32, { align: 'right' });
 
   // Footer
   doc.setFont('helvetica', 'normal');
